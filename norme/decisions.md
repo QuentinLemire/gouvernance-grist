@@ -377,3 +377,10 @@ Table Utilisateurs dans un ordre logique : identité (Prénom, Nom, Courriel, Fo
 ## Garde-fou : la norme ne se construit qu'en propriétaire (2026-11-30)
 **Décision** : la console (Maintenance, Droits, Atelier…) refuse toute action de structure ou de métadonnées (tables, colonnes, pages, règles d'accès) à une personne qui n'est pas propriétaire du document, avec un message clair ; les écritures de données ordinaires (ex. répondre au support) restent possibles. Un non-propriétaire qui voit la console a un bandeau : lecture seule, et alerte « le verrou de l'administration n'est pas posé ».
 **Raison** : constat sur InfographiesDGOM2 : la norme y avait été posée depuis un compte éditeur ; les tables et pages étaient créées mais Grist avait refusé les règles d'accès (verrou de l'administration, Gouv_Visites) : tout le panneau d'administration était visible des éditeurs.
+
+## Support : notifier les demandes dans Tchap (2026-11-30)
+Le BSSIOM doit voir les demandes sans ouvrir Grist. Un flux n8n relève les demandes toutes les 5 minutes (plutôt qu'un
+webhook Grist : mêmes nœuds et identifiants que les autres flux, rien de perdu si n8n s'arrête) et les poste dans un salon
+Tchap avec le robot DGOM. Une case `Notifie_tchap` garantit un seul envoi par demande ; le message est une formule Grist
+(`Message_tchap`) pour qu'on l'ajuste sans toucher au flux. Les jetons Tchap ne sont jamais écrits ailleurs que dans
+l'identifiant n8n (ni dans un fichier, ni dans un message).

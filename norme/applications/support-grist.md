@@ -30,7 +30,17 @@ Custom widget builder, code dans le dépôt privé (`support/support.html`, `sup
 nouvelle demande (sur un de mes Grist / nouveau Grist, avec la prise en charge calculée en direct), mes Grist,
 toutes les demandes (BSSIOM : compteurs, filtres, statut et réponse), règles de prise en charge.
 
+## Notification Tchap (flux n8n GOUV_Support_Tchap, `OsBI0jrGicfiUPay`)
+- Toutes les 5 minutes, chaque demande non encore notifiée part dans le salon Tchap du support, puis la case
+  `Notifie_tchap` (« Notifié Tchap ») est cochée : une demande n'est envoyée qu'une fois.
+- Le texte est écrit **dans Grist** par la formule `Message_tchap` (n°, type, objet, Grist, demandeur et bureau,
+  critères remplis, détail tronqué à 300 caractères, prise en charge, lien) : on le change sans toucher au flux.
+- Envoi par le robot Tchap DGOM (nœud Matrix de n8n, serveur `matrix.agent.interieur.tchap.gouv.fr`). Le robot doit
+  être invité dans le salon ; le flux accepte l'invitation lui-même. Le jeton du robot ne vit que dans l'identifiant n8n.
+- On ne répond pas depuis Tchap : la réponse se fait dans le widget.
+
 ## Reste à faire
+- Créer l'identifiant n8n « Matrix API » du robot, renseigner le salon dans « Réglages », tester, publier GOUV_Support_Tchap.
 - Partager le document (lecture-écriture) avec les agents qui doivent pouvoir faire des demandes.
 - Lien « Support » sur l'accueil de chaque Grist, réservé à ses référents.
 - Publier GOUV_Referents (et GOUV_Utilisateur) quand tout est validé ; déplacer le document hors du bac à sable.
