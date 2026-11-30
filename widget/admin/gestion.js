@@ -219,7 +219,21 @@ async function lire(tableId) {
  * tout passe ou rien ne passe, et l'utilisateur peut annuler avec Ctrl+Z.
  * @param {Array[]} actions  actions au format Grist
  */
-const agir = (actions) => grist.docApi.applyUserActions(actions);
+/**
+ * Garde-fou (décision du 30/11/2026) : seule une personne propriétaire du document peut changer sa structure
+ * (tables, colonnes) ou ses métadonnées (pages, règles d'accès) ; Grist refuserait les règles d'accès à un éditeur
+ * et la norme serait posée à moitié (tables créées sans leurs règles : panneau d'administration et visites
+ * visibles de tous). Un non-propriétaire peut toujours écrire des données ordinaires (ex. répondre au support).
+ */
+const estProprietaire = () => Array.isArray(etat.acl?.regles);   // Grist ne laisse lire les règles qu'aux propriétaires
+const ACTIONS_STRUCTURE = /^(AddTable|RemoveTable|RenameTable|AddColumn|AddVisibleColumn|RemoveColumn|RenameColumn|ModifyColumn|SetDisplayFormula|CreateViewSection|RemoveView|RemoveViewSection|AddEmptyTable)$/;
+const MESSAGE_NON_PROPRIETAIRE = "Action réservée aux propriétaires du document : vous n'êtes qu'éditeur. "
+  + "Demandez à un propriétaire de vous passer propriétaire (Partager › Propriétaire), ou de faire l'action lui-même.";
+const agir = (actions) => {
+  const structure = (actions || []).some((a) => ACTIONS_STRUCTURE.test(a[0]) || String(a[1] || '').startsWith('_grist'));
+  if (structure && !estProprietaire()) return Promise.reject(new Error(MESSAGE_NON_PROPRIETAIRE));
+  return grist.docApi.applyUserActions(actions);
+};
 
 /**
  * Note une action d'administration dans Journal_Admin ; la date et l'auteur sont remplis
@@ -419,8 +433,20 @@ const MODULE_DE = { droits: 'droits', support: 'support',
 function afficher() {
   const vue = VUES[etat.onglet];
   if (!vue) return;
-  Console.zone(MODULE_DE[etat.onglet]).innerHTML = '<div class="admin">' + vue() + '</div>';
+  Console.zone(MODULE_DE[etat.onglet]).innerHTML = '<div class="admin">' + bandeauNonProprietaire() + vue() + '</div>';
   if (etat.onglet === 'droits') majApercu();
+}
+
+/**
+ * Bandeau pour une personne qui n'est pas propriétaire : la console est en lecture seule pour elle ; et si elle la
+ * voit, c'est que le verrou de l'administration manque (les pages d'administration devraient lui être cachées).
+ */
+function bandeauNonProprietaire() {
+  if (estProprietaire()) return '';
+  return `<div class="encadre alerte">🔒 <b>Vous n'êtes pas propriétaire de ce document</b> : l'administration est en lecture seule
+    pour vous (structure, pages et règles d'accès ne peuvent être changées que par un propriétaire).<br>
+    ⚠️ Vous ne devriez même pas voir ce panneau : le <b>verrou de l'administration n'est pas posé</b>. Demandez à un propriétaire
+    d'ouvrir 🧱 Maintenance et de cliquer « Installer tout le socle et ranger le menu ».</div>`;
 }
 
 /** Ouvre une autre vue (lien « Installer → »…), ou un autre module de la console. */
