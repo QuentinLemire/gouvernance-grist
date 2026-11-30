@@ -384,3 +384,9 @@ webhook Grist : mêmes nœuds et identifiants que les autres flux, rien de perdu
 Tchap avec le robot DGOM. Une case `Notifie_tchap` garantit un seul envoi par demande ; le message est une formule Grist
 (`Message_tchap`) pour qu'on l'ajuste sans toucher au flux. Les jetons Tchap ne sont jamais écrits ailleurs que dans
 l'identifiant n8n (ni dans un fichier, ni dans un message).
+
+## Un nom d'entité est unique (2026-11-30)
+Deux entités « BSSIOM » (dont une d'essai sous BRC) ont suffi pour que n8n range tout le BSSIOM au mauvais endroit :
+les Grist se rapprochent des entités par leur **nom**. Règle : un nom d'entité ne sert qu'une fois dans Gouv_Entites
+(les essais se font sur un nom à part, puis se suppriment). Si un doublon existe malgré tout, GOUV_Utilisateur garde
+l'entité la plus ancienne et l'écrit dans son résumé (« ATTENTION noms d'entité en double »).
