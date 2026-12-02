@@ -83,16 +83,21 @@ const NIVEAU_DE_PERM = Object.fromEntries(NIVEAUX.filter((n) => n.perm).map((n) 
  */
 const HORS_MATRICE = ['Gouv_Accueil', 'Gouv_Documentation', 'Gouv_Administration', 'Gouv_Visites'];
 /**
- * Visites (décision du 27/11/2026) : chacun crée et met à jour sa seule ligne (la page d'accueil y note la dernière
- * ouverture) ; seuls les propriétaires lisent la table (n8n compte les utilisateurs actifs).
+ * Visites (décisions des 27/11 et 02/12/2026) : seule une personne INSCRITE (présente dans le registre, active, avec
+ * une entité ou un rôle) crée et met à jour sa ligne ; la page d'accueil y note la dernière ouverture. Une personne
+ * sans droits (non inscrite, inactive, propriétaire hors registre) n'est jamais comptée. Les propriétaires lisent la
+ * table (qui utilise ce Grist) et peuvent en retirer des lignes ; n8n compte les utilisateurs actifs.
  */
-const REGLES_VISITES = [
-  { aclFormula: 'user.Access == OWNER', permissionsText: '+CRUD', rulePos: 9, memo: '[Gouvernance] Visites : propriétaires' },
-  { aclFormula: 'newRec.Courriel == user.Email', permissionsText: '+C', rulePos: 10, memo: '[Gouvernance] Visites : chacun crée sa ligne' },
-  { aclFormula: 'rec.Courriel == user.Email and newRec.Courriel == user.Email', permissionsText: '+RU', rulePos: 11, memo: '[Gouvernance] Visites : chacun lit et met à jour sa ligne' },
-  { aclFormula: 'user.Access != OWNER', permissionsText: '-CRUD', rulePos: 12, memo: '[Gouvernance] Visites : rien d\'autre' },
+const reglesVisites = () => [
+  { aclFormula: 'user.Access == OWNER', permissionsText: '+RD', rulePos: 9, memo: '[Gouvernance] Visites : propriétaires lisent et nettoient' },
+  { aclFormula: `newRec.Courriel == user.Email and ${condInscrit()}`, permissionsText: '+C', rulePos: 10, memo: '[Gouvernance] Visites : chaque inscrit crée sa ligne' },
+  { aclFormula: `rec.Courriel == user.Email and newRec.Courriel == user.Email and ${condInscrit()}`, permissionsText: '+RU', rulePos: 11, memo: '[Gouvernance] Visites : chaque inscrit lit et met à jour sa ligne' },
+  { aclFormula: 'True', permissionsText: '-CRUD', rulePos: 12, memo: '[Gouvernance] Visites : rien d\'autre' },
 ];
-const reglesVisitesPresentes = () => (etat.acl.regles || []).some((r) => String(r.memo || '').startsWith('[Gouvernance] Visites'));
+const reglesVisitesDe = () => (etat.acl.regles || []).filter((r) => String(r.memo || '').startsWith('[Gouvernance] Visites'));
+/** Vrai si les règles des visites sont posées ET à jour (réservées aux inscrits du registre actuel). */
+const reglesVisitesAJour = () => { const r = reglesVisitesDe(), f = reglesVisites();
+  return r.length === f.length && f.every((x) => r.some((y) => y.aclFormula === x.aclFormula && y.permissionsText === x.permissionsText)); };
 /**
  * Tables qui ont des règles propres à l'application (ni [Admin] ni [Gouvernance]), par exemple les fiches
  * d'Arrivées-Départs (droits par entité, bureau, étape). Le panneau ne les modifie pas : ses règles passent

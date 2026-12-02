@@ -183,7 +183,12 @@ async function afficher() {
   }
   // Remplacement du contenu de la zone principale en une seule fois.
   document.getElementById('page').innerHTML = html;
-  if (Array.isArray(utilisateurs) && utilisateurs.length && tables.includes('Gouv_Visites')) noterVisite();
+  // Visite notée seulement pour une personne inscrite, reconnue par sa ligne « Est moi » (un propriétaire absent du
+  // registre lit Utilisateurs sans y être) et active. Les règles d'accès refusent de toute façon les autres
+  // (registre propre sans colonne Est_moi, ex. OPCOM : seules les règles d'accès décident).
+  const liste = Array.isArray(utilisateurs) ? utilisateurs : [];
+  const inscrit = liste.some((u) => 'Est_moi' in u) ? liste.find((u) => u.Est_moi === true) : liste[0];
+  if (inscrit && inscrit.Actif !== false && tables.includes('Gouv_Visites')) noterVisite();
 }
 
 /**

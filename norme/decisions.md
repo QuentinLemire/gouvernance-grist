@@ -390,3 +390,7 @@ Deux entités « BSSIOM » (dont une d'essai sous BRC) ont suffi pour que n8n ra
 les Grist se rapprochent des entités par leur **nom**. Règle : un nom d'entité ne sert qu'une fois dans Gouv_Entites
 (les essais se font sur un nom à part, puis se suppriment). Si un doublon existe malgré tout, GOUV_Utilisateur garde
 l'entité la plus ancienne et l'écrit dans son résumé (« ATTENTION noms d'entité en double »).
+
+## Visites : seuls les inscrits sont comptés (2026-12-02)
+**Décision** : une ouverture n'est notée dans **Gouv_Visites** que pour une personne **inscrite** (présente dans le registre, active, avec une entité ou un rôle : `condInscrit`). Règles [Gouvernance] : propriétaires +RD (lire qui utilise le Grist, retirer une ligne) ; chaque inscrit crée, lit et met à jour sa seule ligne ; tout le reste refusé (`True -CRUD`), y compris un propriétaire absent du registre. L'accueil ne tente l'écriture que pour la ligne « Est moi » active. La Maintenance (« Réparer ») remplace les anciennes règles des visites par les nouvelles.
+**Raison** : demande de Quentin : distinguer le nombre de personnes qui ont des droits du nombre de personnes qui utilisent vraiment le Grist, et savoir qui l'utilise ; un visiteur sans droits ne doit pas compter.
