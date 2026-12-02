@@ -379,7 +379,8 @@ async function assurerReglesAsservies() {
   if (anciennes.length) plan.actions.push(['BulkRemoveRecord', '_grist_ACLRules', anciennes]);
   // groupes de colonnes (ressources) qui restent sans aucune règle : retirés aussi (sinon ils gênent les suivants)
   const vides = (etat.acl.ressources || []).filter((r) => tables.includes(r.tableId) && r.colIds !== '*'
-    && (etat.acl.regles || []).every((x) => x.resource !== r.id || anciennes.includes(x.id))).map((r) => r.id);
+    && (etat.acl.regles || []).every((x) => x.resource !== r.id || anciennes.includes(x.id))
+    && !reglesAsservies(r.tableId).some((x) => x.cols === r.colIds)).map((r) => r.id);   // sauf celui que les nouvelles règles réutilisent
   if (vides.length) plan.actions.push(['BulkRemoveRecord', '_grist_ACLResources', vides]);
   // devant toutes les autres règles (les [Intégrité] restent devant celles du panneau quand il réécrit)
   let pos = Math.min(0, ...etat.acl.regles.map((r) => Number(r.rulePos) || 0)) - 100;
