@@ -204,7 +204,7 @@
     const table = a?.tableId || 'Gouv_Utilisateurs';
     const role = (colonnesDe.get(table) || []).find((c) => c.colId === 'Role');
     // droits par entité (norme depuis le 27/11/2026) : pas de colonne Rôle, une colonne Rattachements
-    const parEntites = !role && (colonnesDe.get(table) || []).some((c) => c.colId === 'Rattachements');
+    const parEntites = (colonnesDe.get(table) || []).some((c) => c.colId === 'Rattachements');
     return { table, attribut: a?.name || 'Profil', norme: table === 'Gouv_Utilisateurs', declare: !!a, multi: /^ChoiceList/.test(role?.type || ''), parEntites };
   }
   /** Rôles d'une personne : une liste (colonne Role à choix multiples, encodée ['L', …]) ou un seul rôle. */

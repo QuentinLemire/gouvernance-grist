@@ -1,8 +1,8 @@
 {
   "format": "grist-structure",
-  "version": "3.7",
+  "version": "3.8",
   "sujet": "UTILISATEURS",
-  "description": "Utilisateurs (annuaire : identité, rattachement, statut) et arborescence des entités ; base des droits, donnés par entité (une entité vaut pour elle et toutes celles en dessous). MOM et « Ajouté par n8n » : personnes du ministère inscrites par n8n depuis Arrivées-Départs. Visites : la dernière ouverture du document par chaque personne (notée par la page d'accueil), pour compter les utilisateurs actifs.",
+  "description": "Utilisateurs (annuaire : identité, rattachement, statut) et arborescence des entités ; base des droits, donnés par entité (une entité vaut pour elle et toutes celles en dessous). MOM et « Asservi » : personnes et entités du ministère recopiées par n8n depuis le document maître (Arrivées-Départs) ; seul le robot modifie une ligne asservie, sauf son Rôle. Rôle : rôles particuliers propres au document (les droits restent donnés par entité). Visites : la dernière ouverture du document par chaque personne (notée par la page d'accueil), pour compter les utilisateurs actifs.",
   "tables": [
     {
       "tableId": "Gouv_Entites",
@@ -56,7 +56,7 @@
         },
         {
           "id": "Ajout_n8n",
-          "label": "Ajouté par n8n",
+          "label": "Asservi",
           "type": "Bool"
         },
         {
@@ -143,13 +143,21 @@
           "visibleCol": "Nom"
         },
         {
+          "id": "Role",
+          "label": "Rôle",
+          "type": "ChoiceList",
+          "widgetOptions": {
+            "choices": []
+          }
+        },
+        {
           "id": "MOM",
           "label": "MOM",
           "type": "Bool"
         },
         {
           "id": "Ajout_n8n",
-          "label": "Ajouté par n8n",
+          "label": "Asservi",
           "type": "Bool"
         },
         {

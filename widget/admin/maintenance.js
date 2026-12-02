@@ -351,6 +351,7 @@ async function creerStructure(tables) {
   await rangerColonnes(tables);
   await retirerPagesBrutes(nouvelles);
   await assurerRegleEstMoi();
+  await assurerReglesAsservies();
   if (aTable('Gouv_Visites') && !reglesVisitesAJour()) {
     etat.acl = { ressources: (await lire('_grist_ACLResources')) || [], regles: (await lire('_grist_ACLRules')) || [] };
     if (!reglesVisitesAJour()) {
@@ -361,6 +362,26 @@ async function creerStructure(tables) {
         anciennes.length ? [['BulkRemoveRecord', '_grist_ACLRules', anciennes]] : []);
     }
   }
+}
+
+/**
+ * Règles des lignes asservies (Gouv_Utilisateurs, Gouv_Entites) : retire les anciennes et pose les attendues, pour les
+ * deux tables, EN UN SEUL ENVOI (planAcl), car Grist recharge le document et ce widget à chaque envoi de règles.
+ * Les colonnes protégées sont relues à chaque fois : une colonne ajoutée depuis fait reposer les règles.
+ */
+async function assurerReglesAsservies() {
+  etat.acl = { ressources: (await lire('_grist_ACLResources')) || [], regles: (await lire('_grist_ACLRules')) || [] };
+  await chargerStructure();
+  const tables = TABLES_ASSERVIES.filter((t) => aTable(t) && !reglesAsserviesAJour(t));
+  if (!tables.length) return;
+  const plan = planAcl();
+  const anciennes = tables.flatMap((t) => reglesAsserviesDe(t).map((r) => r.id));
+  if (anciennes.length) plan.actions.push(['BulkRemoveRecord', '_grist_ACLRules', anciennes]);
+  // devant toutes les autres règles (les [Intégrité] restent devant celles du panneau quand il réécrit)
+  let pos = Math.min(0, ...etat.acl.regles.map((r) => Number(r.rulePos) || 0)) - 100;
+  for (const t of tables) for (const r of reglesAsservies(t)) plan.regle(t, r.cols, { aclFormula: r.aclFormula, permissionsText: r.permissionsText, rulePos: pos++, memo: r.memo });
+  await tracer('Règles posées', 'Lignes asservies : seul le robot les modifie (' + tables.join(', ') + ')');
+  await plan.envoyer();
 }
 
 /**
@@ -474,7 +495,7 @@ const PAGES = [
   { cle: 'utilisateurs', nom: '👥 Utilisateurs', table: 'Gouv_Utilisateurs', sousPage: true, native: {
     // Territoire : seulement là où le module Territoires est installé (une colonne absente est ignorée)
     // la vue de Gouvernance (27/11/2026) : une liste seule, sans fiche à droite
-    titre: 'Utilisateurs', colonnes: ['Prenom', 'Nom', 'Courriel', 'Fonction', 'Direction', 'Sous_direction', 'Entite', 'Territoire', 'MOM', 'Ajout_n8n'], tri: 'Nom', fiche: false,
+    titre: 'Utilisateurs', colonnes: ['Prenom', 'Nom', 'Courriel', 'Fonction', 'Direction', 'Sous_direction', 'Entite', 'Role', 'Territoire', 'MOM', 'Ajout_n8n'], tri: 'Nom', fiche: false,
     cachees: ['Courriel_cle', 'Courriel_valide', 'Doublon'] } },
   { ...OUTIL, cle: 'droits', nom: '🔐 Droits', module: 'droits' },
   { ...OUTIL, cle: 'explorateur', nom: '🔍 Explorateur', module: 'explorateur', anciens: ['explorateur.html', 'boite-a-outils.html'] },

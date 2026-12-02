@@ -294,48 +294,6 @@ async function appliquerDroits(bouton, retirer) {
   });
 }
 
-/**
- * Prépare des changements de règles d'accès pour les envoyer EN UNE FOIS : Grist recharge le document
- * (et cette page) à chaque changement de règles, si bien qu'un second envoi ne partirait jamais.
- * Les ressources (table et colonnes visées) qui manquent reçoivent leur identifiant d'avance.
- * @returns {{actions: Array, ressource: Function, regle: Function, envoyer: Function}}
- */
-function planAcl() {
-  const ressources = (etat.acl.ressources || []).slice();
-  let prochaine = Math.max(0, ...ressources.map((r) => r.id)) + 1;
-  const nouvelles = [], regles = [], actions = [];
-  const ressource = (t, c = '*') => {
-    let r = ressources.find((x) => x.tableId === t && x.colIds === c);
-    if (!r) { r = { id: prochaine++, tableId: t, colIds: c }; ressources.push(r); nouvelles.push(r); }
-    return r.id;
-  };
-  return {
-    actions,
-    ressource,
-    /** Ajoute une règle sur la table t (colonnes c) ; champs : aclFormula, permissionsText, rulePos, memo, userAttributes. */
-    regle(t, c, champs) { regles.push({ resource: ressource(t, c || '*'), userAttributes: '', ...champs }); },
-    async envoyer() {
-      const tout = [];
-      // d'abord les règles orphelines (table supprimée) : sans ça, Grist refuse tout l'envoi
-      const orphelines = ressourcesOrphelines();
-      if (orphelines.length) {
-        const ids = new Set(orphelines.map((r) => r.id));
-        const reglesOrphelines = (etat.acl.regles || []).filter((r) => ids.has(r.resource)).map((r) => r.id);
-        if (reglesOrphelines.length) tout.push(['BulkRemoveRecord', '_grist_ACLRules', reglesOrphelines]);
-        tout.push(['BulkRemoveRecord', '_grist_ACLResources', [...ids]]);
-        await tracer('Règles orphelines retirées', orphelines.map((r) => r.tableId).join(', ') + ' (tables qui n\'existent plus)');
-      }
-      if (nouvelles.length) tout.push(['BulkAddRecord', '_grist_ACLResources', nouvelles.map((r) => r.id), { tableId: nouvelles.map((r) => r.tableId), colIds: nouvelles.map((r) => r.colIds) }]);
-      tout.push(...actions);
-      if (regles.length) {
-        const cles = ['resource', 'aclFormula', 'permissionsText', 'rulePos', 'memo', 'userAttributes'];
-        tout.push(['BulkAddRecord', '_grist_ACLRules', regles.map(() => null), Object.fromEntries(cles.map((k) => [k, regles.map((r) => r[k])]))]);
-      }
-      if (tout.length) await agir(tout);
-    },
-  };
-}
-
 /** Attribut utilisateur (user.Profil par défaut) : la ligne du registre de la personne connectée (par son courriel). */
 const attributProfil = () => { const t = registre().table; return JSON.stringify({ name: registre().attribut, tableId: t, charId: 'Email',
   lookupColId: colonne(t, 'Courriel_cle') ? 'Courriel_cle' : 'Courriel' }); };

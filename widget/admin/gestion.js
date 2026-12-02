@@ -94,6 +94,32 @@ const reglesVisites = () => [
   { aclFormula: `rec.Courriel == user.Email and newRec.Courriel == user.Email and ${condInscrit()}`, permissionsText: '+RU', rulePos: 11, memo: '[Gouvernance] Visites : chaque inscrit lit et met à jour sa ligne' },
   { aclFormula: 'True', permissionsText: '-CRUD', rulePos: 12, memo: '[Gouvernance] Visites : rien d\'autre' },
 ];
+/**
+ * Lignes asservies (décision du 02/12/2026) : dans Gouv_Utilisateurs et Gouv_Entites, une ligne « Asservi » (colonne
+ * Ajout_n8n) est une copie du document maître tenue par n8n : seul le robot (compte de service) la crée, la modifie ou
+ * la supprime. Exception : la colonne Rôle des utilisateurs, que le document garde la main de remplir.
+ * Règles [Intégrité] : elles passent devant celles du panneau des droits, qui ne les touche pas.
+ */
+const ROBOT = '"@serviceaccounts.invalid" in user.Email';
+const TABLES_ASSERVIES = ['Gouv_Utilisateurs', 'Gouv_Entites'];
+/** Colonnes de données protégées d'une table asservie : toutes sauf les formules et le Rôle (liste triée, pour comparer). */
+// Une colonne qui a déjà ses propres règles (autre groupe de colonnes) en est exclue : Grist refuse qu'une colonne
+// figure dans deux groupes de règles d'une même table.
+const colonnesAsservies = (t) => { const ailleurs = new Set((etat.acl?.ressources || [])
+  .filter((r) => r.tableId === t && r.colIds !== '*' && !reglesAsserviesDe(t).some((x) => x.resource === r.id)).flatMap((r) => r.colIds.split(',')));
+  return (etat.meta.parId[t]?.colonnes || [])
+  .filter((c) => !c.isFormula && c.colId !== 'Role' && c.colId !== 'manualSort' && !c.colId.startsWith('gristHelper') && !ailleurs.has(c.colId))
+  .map((c) => c.colId).sort().join(','); };
+/** Règles attendues pour la table t : [{ cols, aclFormula, permissionsText, memo }]. */
+const reglesAsservies = (t) => (!colonne(t, 'Ajout_n8n') ? [] : [
+  { cols: colonnesAsservies(t), aclFormula: `(rec.Ajout_n8n or newRec.Ajout_n8n) and not ${ROBOT}`, permissionsText: '-U', memo: '[Intégrité] Asservi : seul le robot modifie (sauf Rôle)' },
+  { cols: '*', aclFormula: `rec.Ajout_n8n and not ${ROBOT}`, permissionsText: '-D', memo: '[Intégrité] Asservi : seul le robot supprime' },
+  { cols: '*', aclFormula: `newRec.Ajout_n8n and not ${ROBOT}`, permissionsText: '-C', memo: '[Intégrité] Asservi : seul le robot crée' },
+].filter((r) => r.cols));
+const reglesAsserviesDe = (t) => (etat.acl.regles || []).filter((r) => String(r.memo || '').startsWith('[Intégrité] Asservi') && ressource(r.resource)?.tableId === t);
+/** Vrai si les règles des lignes asservies de la table t sont posées et à jour (colonnes comprises). */
+const reglesAsserviesAJour = (t) => { const r = reglesAsserviesDe(t), f = reglesAsservies(t);
+  return r.length === f.length && f.every((x) => r.some((y) => y.aclFormula === x.aclFormula && y.permissionsText === x.permissionsText && ressource(y.resource)?.colIds === x.cols)); };
 const reglesVisitesDe = () => (etat.acl.regles || []).filter((r) => String(r.memo || '').startsWith('[Gouvernance] Visites'));
 /** Vrai si les règles des visites sont posées ET à jour (réservées aux inscrits du registre actuel). */
 const reglesVisitesAJour = () => { const r = reglesVisitesDe(), f = reglesVisites();
@@ -319,7 +345,8 @@ function registre() {
     multi: /^ChoiceList/.test(colonne(table, 'Role')?.type || ''), actif: !!colonne(table, 'Actif'),
     // Droits par entité (norme depuis le 27/11/2026) : registre sans colonne Rôle, avec Rattachements (l'entité et
     // toutes celles au-dessus). Une application qui garde une colonne Rôle (OPCOM, Arrivées-Départs) garde ses rôles.
-    parEntites: !colonne(table, 'Role') && !!colonne(table, 'Rattachements') };
+    // (décision du 02/12/2026 : Gouv_Utilisateurs a aussi une colonne Rôle, pour des rôles particuliers ; elle ne change pas le mode)
+    parEntites: !!colonne(table, 'Rattachements') };
 }
 /** Rôles d'une personne du registre : une liste (colonne Role à choix multiples), ou un seul rôle. */
 const rolesDe = (u) => { const v = u?.Role; return Array.isArray(v) ? (v[0] === 'L' ? v.slice(1) : v).filter(Boolean) : v ? [v] : []; };
@@ -605,6 +632,7 @@ async function chargerSujets() {
       for (const t of def.tables) for (const c of t.columns) if (!colonne(t.tableId, c.id)) manques.push(t.tableId + '.' + c.id);
       // Règles des visites absentes ou périmées (avant le 02/12/2026 : tout visiteur était compté) : « Réparer » les remet.
       if (def.tables.some((t) => t.tableId === 'Gouv_Visites') && aTable('Gouv_Visites') && etat.acl?.regles && !reglesVisitesAJour()) manques.push('règles d\'accès de Gouv_Visites (seuls les inscrits)');
+      for (const t of TABLES_ASSERVIES) if (def.tables.some((x) => x.tableId === t) && aTable(t) && etat.acl?.regles && !reglesAsserviesAJour(t)) manques.push('règles d\'accès des lignes asservies de ' + t);
       // Colonnes du document absentes de la norme : à publier si ce document est la source.
       // (pas pour une table « extension » : ses autres colonnes appartiennent au sujet principal)
       for (const t of def.tables.filter((u) => !u.extension)) for (const c of (etat.meta.parId[t.tableId]?.colonnes || [])) if (!t.columns.some((x) => x.id === c.colId)) ajouts.push(t.tableId + '.' + c.colId);
@@ -653,3 +681,45 @@ grist.onRecords(() => { clearTimeout(minuterie); minuterie = setTimeout(actualis
 // Première lecture, puis celle du dépôt de la norme (plus lente) pour compléter la maintenance.
 const pret = actualiser();
 pret.then(() => chargerSujets().then(() => { if (etat.onglet === 'structure') afficher(); }));
+
+/**
+ * Prépare des changements de règles d'accès pour les envoyer EN UNE FOIS : Grist recharge le document
+ * (et cette page) à chaque changement de règles, si bien qu'un second envoi ne partirait jamais.
+ * Les ressources (table et colonnes visées) qui manquent reçoivent leur identifiant d'avance.
+ * @returns {{actions: Array, ressource: Function, regle: Function, envoyer: Function}}
+ */
+function planAcl() {
+  const ressources = (etat.acl.ressources || []).slice();
+  let prochaine = Math.max(0, ...ressources.map((r) => r.id)) + 1;
+  const nouvelles = [], regles = [], actions = [];
+  const ressource = (t, c = '*') => {
+    let r = ressources.find((x) => x.tableId === t && x.colIds === c);
+    if (!r) { r = { id: prochaine++, tableId: t, colIds: c }; ressources.push(r); nouvelles.push(r); }
+    return r.id;
+  };
+  return {
+    actions,
+    ressource,
+    /** Ajoute une règle sur la table t (colonnes c) ; champs : aclFormula, permissionsText, rulePos, memo, userAttributes. */
+    regle(t, c, champs) { regles.push({ resource: ressource(t, c || '*'), userAttributes: '', ...champs }); },
+    async envoyer() {
+      const tout = [];
+      // d'abord les règles orphelines (table supprimée) : sans ça, Grist refuse tout l'envoi
+      const orphelines = ressourcesOrphelines();
+      if (orphelines.length) {
+        const ids = new Set(orphelines.map((r) => r.id));
+        const reglesOrphelines = (etat.acl.regles || []).filter((r) => ids.has(r.resource)).map((r) => r.id);
+        if (reglesOrphelines.length) tout.push(['BulkRemoveRecord', '_grist_ACLRules', reglesOrphelines]);
+        tout.push(['BulkRemoveRecord', '_grist_ACLResources', [...ids]]);
+        await tracer('Règles orphelines retirées', orphelines.map((r) => r.tableId).join(', ') + ' (tables qui n\'existent plus)');
+      }
+      if (nouvelles.length) tout.push(['BulkAddRecord', '_grist_ACLResources', nouvelles.map((r) => r.id), { tableId: nouvelles.map((r) => r.tableId), colIds: nouvelles.map((r) => r.colIds) }]);
+      tout.push(...actions);
+      if (regles.length) {
+        const cles = ['resource', 'aclFormula', 'permissionsText', 'rulePos', 'memo', 'userAttributes'];
+        tout.push(['BulkAddRecord', '_grist_ACLRules', regles.map(() => null), Object.fromEntries(cles.map((k) => [k, regles.map((r) => r[k])]))]);
+      }
+      if (tout.length) await agir(tout);
+    },
+  };
+}
