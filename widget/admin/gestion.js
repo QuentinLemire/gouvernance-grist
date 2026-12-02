@@ -108,7 +108,8 @@ const TABLES_ASSERVIES = ['Gouv_Utilisateurs', 'Gouv_Entites'];
 const colonnesAsservies = (t) => { const ailleurs = new Set((etat.acl?.ressources || [])
   .filter((r) => r.tableId === t && r.colIds !== '*' && !reglesAsserviesDe(t).some((x) => x.resource === r.id)).flatMap((r) => r.colIds.split(',')));
   return (etat.meta.parId[t]?.colonnes || [])
-  .filter((c) => !c.isFormula && c.colId !== 'Role' && c.colId !== 'manualSort' && !c.colId.startsWith('gristHelper') && !ailleurs.has(c.colId))
+  // ni les colonnes remplies par Grist à la saisie (CreeLe, ModifiePar… : formule de déclenchement), recalculées même quand on change le Rôle
+  .filter((c) => !c.isFormula && !c.formula && c.colId !== 'Role' && c.colId !== 'manualSort' && !c.colId.startsWith('gristHelper') && !ailleurs.has(c.colId))
   .map((c) => c.colId).sort().join(','); };
 /** Règles attendues pour la table t : [{ cols, aclFormula, permissionsText, memo }]. */
 const reglesAsservies = (t) => (!colonne(t, 'Ajout_n8n') ? [] : [
