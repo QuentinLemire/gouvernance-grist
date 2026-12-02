@@ -355,10 +355,10 @@ async function creerStructure(tables) {
     etat.acl = { ressources: (await lire('_grist_ACLResources')) || [], regles: (await lire('_grist_ACLRules')) || [] };
     if (!reglesVisitesAJour()) {
       // anciennes règles (avant le 02/12/2026 : tout visiteur créait sa ligne) retirées, puis règles réservées aux inscrits
+      // EN UN SEUL ENVOI : toute modification des règles recharge le document et coupe le widget (vu le 02/12/2026).
       const anciennes = reglesVisitesDe().map((r) => r.id);
-      if (anciennes.length) await agir([['BulkRemoveRecord', '_grist_ACLRules', anciennes]]);
-      etat.acl.regles = (etat.acl.regles || []).filter((r) => !anciennes.includes(r.id));
-      await poserRegles('Gouv_Visites', reglesVisites(), 'Visites : seuls les inscrits sont comptés, propriétaires seuls en lecture');
+      await poserRegles('Gouv_Visites', reglesVisites(), 'Visites : seuls les inscrits sont comptés, propriétaires seuls en lecture',
+        anciennes.length ? [['BulkRemoveRecord', '_grist_ACLRules', anciennes]] : []);
     }
   }
 }

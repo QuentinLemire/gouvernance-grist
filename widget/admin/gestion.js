@@ -130,11 +130,12 @@ const REGLES_VERROU_ADMIN = [
 const verrouAdminPresent = () => (etat.acl.regles || []).some((r) => String(r.memo || '').startsWith('[Gouvernance] Administration'));
 
 /** Pose les règles [Gouvernance] d'une table si elles manquent (un seul envoi : changer les règles recharge la page). */
-async function poserRegles(tableId, regles, trace) {
+async function poserRegles(tableId, regles, trace, avant = []) {
   const res = (etat.acl.ressources || []).find((r) => r.tableId === tableId && r.colIds === '*');
   const id = res ? res.id : -1;
   await tracer('Règles posées', trace);
-  await agir([...(res ? [] : [['AddRecord', '_grist_ACLResources', -1, { tableId, colIds: '*' }]]),
+  // « avant » : actions envoyées dans le même lot (ex. retrait des anciennes règles), car Grist recharge le document à chaque envoi de règles
+  await agir([...avant, ...(res ? [] : [['AddRecord', '_grist_ACLResources', -1, { tableId, colIds: '*' }]]),
     ['BulkAddRecord', '_grist_ACLRules', regles.map(() => null), { resource: regles.map(() => id),
       aclFormula: regles.map((r) => r.aclFormula), permissionsText: regles.map((r) => r.permissionsText),
       rulePos: regles.map((r) => r.rulePos), memo: regles.map((r) => r.memo) }]]);
