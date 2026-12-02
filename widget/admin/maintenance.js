@@ -351,41 +351,35 @@ async function creerStructure(tables) {
   await rangerColonnes(tables);
   await retirerPagesBrutes(nouvelles);
   await assurerRegleEstMoi();
-  await assurerReglesAsservies();
-  if (aTable('Gouv_Visites') && !reglesVisitesAJour()) {
-    etat.acl = { ressources: (await lire('_grist_ACLResources')) || [], regles: (await lire('_grist_ACLRules')) || [] };
-    if (!reglesVisitesAJour()) {
-      // anciennes règles (avant le 02/12/2026 : tout visiteur créait sa ligne) retirées, puis règles réservées aux inscrits
-      // EN UN SEUL ENVOI : toute modification des règles recharge le document et coupe le widget (vu le 02/12/2026).
-      const anciennes = reglesVisitesDe().map((r) => r.id);
-      await poserRegles('Gouv_Visites', reglesVisites(), 'Visites : seuls les inscrits sont comptés, propriétaires seuls en lecture',
-        anciennes.length ? [['BulkRemoveRecord', '_grist_ACLRules', anciennes]] : []);
-    }
-  }
+  await assurerReglesNorme();
 }
 
 /**
- * Règles des lignes asservies (Gouv_Utilisateurs, Gouv_Entites) : retire les anciennes et pose les attendues, pour les
- * deux tables, EN UN SEUL ENVOI (planAcl), car Grist recharge le document et ce widget à chaque envoi de règles.
+ * Règles de la norme posées par « Réparer » : lignes asservies (Gouv_Utilisateurs, Gouv_Entites) et visites (Gouv_Visites).
+ * Retire les anciennes et pose les attendues EN UN SEUL ENVOI (planAcl), car Grist recharge le document et ce widget à chaque envoi de règles.
  * Les colonnes protégées sont relues à chaque fois : une colonne ajoutée depuis fait reposer les règles.
  */
-async function assurerReglesAsservies() {
+async function assurerReglesNorme() {
   etat.acl = { ressources: (await lire('_grist_ACLResources')) || [], regles: (await lire('_grist_ACLRules')) || [] };
   await chargerStructure();
   const tables = TABLES_ASSERVIES.filter((t) => aTable(t) && !reglesAsserviesAJour(t));
-  if (!tables.length) return;
+  const visites = aTable('Gouv_Visites') && !reglesVisitesAJour();
+  if (!tables.length && !visites) return;
+  // TOUT EN UN SEUL ENVOI : Grist recharge le document et ce widget à chaque envoi de règles
   const plan = planAcl();
-  const anciennes = tables.flatMap((t) => reglesAsserviesDe(t).map((r) => r.id));
+  const anciennes = [...tables.flatMap((t) => reglesAsserviesDe(t).map((r) => r.id)), ...(visites ? reglesVisitesDe().map((r) => r.id) : [])];
   if (anciennes.length) plan.actions.push(['BulkRemoveRecord', '_grist_ACLRules', anciennes]);
   // groupes de colonnes (ressources) qui restent sans aucune règle : retirés aussi (sinon ils gênent les suivants)
   const vides = (etat.acl.ressources || []).filter((r) => tables.includes(r.tableId) && r.colIds !== '*'
     && (etat.acl.regles || []).every((x) => x.resource !== r.id || anciennes.includes(x.id))
     && !reglesAsservies(r.tableId).some((x) => x.cols === r.colIds)).map((r) => r.id);   // sauf celui que les nouvelles règles réutilisent
   if (vides.length) plan.actions.push(['BulkRemoveRecord', '_grist_ACLResources', vides]);
-  // devant toutes les autres règles (les [Intégrité] restent devant celles du panneau quand il réécrit)
+  // lignes asservies : devant toutes les autres règles (les [Intégrité] restent devant celles du panneau quand il réécrit)
   let pos = Math.min(0, ...etat.acl.regles.map((r) => Number(r.rulePos) || 0)) - 100;
   for (const t of tables) for (const r of reglesAsservies(t)) plan.regle(t, r.cols, { aclFormula: r.aclFormula, permissionsText: r.permissionsText, rulePos: pos++, memo: r.memo });
-  await tracer('Règles posées', 'Lignes asservies : seul le robot les modifie (' + tables.join(', ') + ')');
+  // visites : seuls les inscrits sont comptés (décision du 02/12/2026)
+  if (visites) for (const r of reglesVisites()) plan.regle('Gouv_Visites', '*', r);
+  await tracer('Règles posées', [tables.length ? 'lignes asservies réservées au robot (' + tables.join(', ') + ')' : '', visites ? 'visites réservées aux inscrits' : ''].filter(Boolean).join(' ; '));
   await plan.envoyer();
 }
 
