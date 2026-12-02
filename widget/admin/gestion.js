@@ -602,6 +602,8 @@ async function chargerSujets() {
       const def = await lireDepot('structure/' + s.fichier + '.json');
       const manques = [], ajouts = [];
       for (const t of def.tables) for (const c of t.columns) if (!colonne(t.tableId, c.id)) manques.push(t.tableId + '.' + c.id);
+      // Règles des visites absentes ou périmées (avant le 02/12/2026 : tout visiteur était compté) : « Réparer » les remet.
+      if (def.tables.some((t) => t.tableId === 'Gouv_Visites') && aTable('Gouv_Visites') && etat.acl?.regles && !reglesVisitesAJour()) manques.push('règles d\'accès de Gouv_Visites (seuls les inscrits)');
       // Colonnes du document absentes de la norme : à publier si ce document est la source.
       // (pas pour une table « extension » : ses autres colonnes appartiennent au sujet principal)
       for (const t of def.tables.filter((u) => !u.extension)) for (const c of (etat.meta.parId[t.tableId]?.colonnes || [])) if (!t.columns.some((x) => x.id === c.colId)) ajouts.push(t.tableId + '.' + c.colId);
