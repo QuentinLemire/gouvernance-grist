@@ -106,7 +106,9 @@ const TABLES_ASSERVIES = ['Gouv_Utilisateurs', 'Gouv_Entites'];
 // Une colonne qui a déjà ses propres règles (autre groupe de colonnes) en est exclue : Grist refuse qu'une colonne
 // figure dans deux groupes de règles d'une même table.
 const colonnesAsservies = (t) => { const ailleurs = new Set((etat.acl?.ressources || [])
-  .filter((r) => r.tableId === t && r.colIds !== '*' && !reglesAsserviesDe(t).some((x) => x.resource === r.id)).flatMap((r) => r.colIds.split(',')));
+  .filter((r) => r.tableId === t && r.colIds !== '*' && !reglesAsserviesDe(t).some((x) => x.resource === r.id)
+    && (etat.acl.regles || []).some((x) => x.resource === r.id))   // un groupe sans aucune règle ne compte pas
+  .flatMap((r) => r.colIds.split(',')));
   return (etat.meta.parId[t]?.colonnes || [])
   // ni les colonnes remplies par Grist à la saisie (CreeLe, ModifiePar… : formule de déclenchement), recalculées même quand on change le Rôle
   .filter((c) => !c.isFormula && !c.formula && c.colId !== 'Role' && c.colId !== 'manualSort' && !c.colId.startsWith('gristHelper') && !ailleurs.has(c.colId))

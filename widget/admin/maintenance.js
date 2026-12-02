@@ -377,6 +377,10 @@ async function assurerReglesAsservies() {
   const plan = planAcl();
   const anciennes = tables.flatMap((t) => reglesAsserviesDe(t).map((r) => r.id));
   if (anciennes.length) plan.actions.push(['BulkRemoveRecord', '_grist_ACLRules', anciennes]);
+  // groupes de colonnes (ressources) qui restent sans aucune règle : retirés aussi (sinon ils gênent les suivants)
+  const vides = (etat.acl.ressources || []).filter((r) => tables.includes(r.tableId) && r.colIds !== '*'
+    && (etat.acl.regles || []).every((x) => x.resource !== r.id || anciennes.includes(x.id))).map((r) => r.id);
+  if (vides.length) plan.actions.push(['BulkRemoveRecord', '_grist_ACLResources', vides]);
   // devant toutes les autres règles (les [Intégrité] restent devant celles du panneau quand il réécrit)
   let pos = Math.min(0, ...etat.acl.regles.map((r) => Number(r.rulePos) || 0)) - 100;
   for (const t of tables) for (const r of reglesAsservies(t)) plan.regle(t, r.cols, { aclFormula: r.aclFormula, permissionsText: r.permissionsText, rulePos: pos++, memo: r.memo });
