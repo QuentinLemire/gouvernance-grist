@@ -34,10 +34,10 @@
     .deux { display: grid; grid-template-columns: minmax(260px, 1fr) 2fr; gap: 16px; align-items: start; }
     @media (max-width: 800px) { .deux { grid-template-columns: 1fr; } }
     .liste button { display: flex; width: 100%; gap: 8px; align-items: center; text-align: left; background: #fff; border: 0;
-      border-bottom: 1px solid var(--bordure); padding: 10px 12px; cursor: pointer; font: inherit; }
+      border-bottom: 1px solid var(--bordure); padding: 10px 12px; cursor: pointer; font: inherit; flex-wrap: wrap; }
     .liste button:hover { background: var(--bleu-clair, #e3e3fd); }
     .liste button[aria-current="true"] { background: var(--bleu-clair, #e3e3fd); box-shadow: inset 4px 0 0 var(--bleu); }
-    .liste .nom { flex: 1; font-weight: 600; }
+    .liste .nom { flex: 1 1 100%; font-weight: 600; }
     .carte { padding: 16px 20px; }
     .carte h2 { margin-top: 0; }
     .tableau td, .tableau th { padding: 6px 10px; }
