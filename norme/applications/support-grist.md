@@ -1,6 +1,20 @@
-# Support Grist DGOM (bac à sable : espace Arrivées-Départs)
+# Support Grist DGOM — fusionné dans Gouvernance (07/12/2026)
 
-Document normé (copie du Modèle DGOM, mis à la norme par la Maintenance), lien : /o/arrivees-departsmom/ii79VDftXMj9.
+**Le support vit désormais dans Gouvernance** (/o/bssiom/jQ3omn87Zkei) : page 🎫 Demandes (vue 38), sous 🗂️ Grist DGOM la page
+📏 Règles de prise en charge. L'ancien document (/o/arrivees-departsmom/ii79VDftXMj9) est gardé tel quel, en archive, et n'est
+plus synchronisé (Grist DGOM, colonne Synchro vidée). Ce qui a changé à la fusion :
+- `Grist_suivis` n'existe plus : c'était une copie de `Grist_DGOM` (mêmes lignes). `Grist_DGOM` reçoit la colonne
+  `Pris_en_charge` ; `Demandes.Grist` et `Referents.Grists` pointent sur `Grist_DGOM`.
+- **Accepter une demande de création** : dans le widget (Toutes les demandes), le BSSIOM colle le lien du Grist créé et
+  enregistre : la ligne Grist DGOM est créée (nom, lien, pris en charge selon les règles), la demande y est reliée et passe à
+  « Résolue », le demandeur devient référent (ligne Referents saisie à la main). Un lien déjà dans la liste n'est pas recréé.
+- Droits de Gouvernance resserrés pour accueillir les demandeurs : la matrice donne tout au BSSIOM (entité 12, avant : toute
+  la DGOM), la lecture des Entités et des Paramètres à la DGOM (1) ; Accès, Inventaire, Territoires, Journal : BSSIOM seul ;
+  règle [Priorité] « chacun lit sa propre ligne d'Utilisateurs ». Règles du support reprises telles quelles (ci-dessous).
+- Lien « Faire une demande au support » des pages d'accueil (accueil.html, SUPPORT_GRIST) : vers la page Demandes de Gouvernance.
+- n8n : GOUV_Referents écrit Referents dans Gouvernance (plus de copie) ; GOUV_Support_Tchap lit Demandes dans Gouvernance.
+
+Ci-dessous, la description d'origine (toujours valable pour le fonctionnement).
 Inscrit dans la liste Grist DGOM de Gouvernance : GOUV_Utilisateur y inscrit tous les agents (annuaire) et les entités.
 
 ## Rôles

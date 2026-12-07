@@ -109,12 +109,12 @@ Circuit complet rejoué par les comptes eux-mêmes ; 36 contrôles, tous conform
 À noter : le rôle **Contributeur** n'a aucun droit d'écriture sur les fiches (il ne fait que lire) ; les gestionnaires lisent toute la liste des utilisateurs.
 
 ## Rôles métier propres à l'application
-- **Chef de bureau / Adjoint au chef de bureau** : signent les fiches des agents de leurs bureaux.
+- **Chef / Adjoint** (Fonction) : signent les fiches des agents de leurs bureaux.
 - **BSSIOM** : coche l'ouverture de chaque application après la signature de l'arrivée, et la fermeture des comptes au départ.
 
 ## Annuaire du personnel présent, exporté par n8n (2026-11-26)
 - **Table** : `Personnel_summary_Courriel` (page 📇 Annuaire). Calculée par Grist : une ligne par courriel, rien à saisir ; la colonne `Present` dit si l'agent est présent (seuls les présents sont affichés et exportés).
-- **Colonnes exportées** (texte, pour pouvoir sortir du document) : Courriel (clé de mise à jour), Nom, Prenom, Entite, Sous_direction, Bureau (nom de l'entité, ex. BSSIOM), Fonction (poste ; « Chef de bureau », « Adjoint au chef de bureau »… pour l'encadrement), Telephone, Piece.
+- **Colonnes exportées** (texte, pour pouvoir sortir du document) : Courriel (clé de mise à jour), Nom, Prenom, Entite, Sous_direction, Bureau (nom de l'entité, ex. BSSIOM), Fonction (Chef, Adjoint ou Autres), Telephone, Piece.
 - **Jamais exportées** : RIO, grade, statut, dates de fin de contrat et de départ, situation, matériel, accès informatiques, observations, signatures.
 - **Droits** : lisible par toute personne inscrite et active ; les comptes de service (`…@serviceaccounts.invalid`, n8n) ne lisent que cette table, seulement les agents présents et sans la colonne technique `group` (lignes de Personnel) ; rien d'autre du document.
 - **Pour n8n** : lire `GET /api/docs/<doc>/tables/Personnel_summary_Courriel/records`, faire correspondre par Courriel ; un agent absent de la table est parti : le désactiver dans les autres Grist, ne pas le supprimer.
@@ -138,7 +138,7 @@ Circuit complet rejoué par les comptes eux-mêmes ; 36 contrôles, tous conform
 - La place de chacun dans le circuit vient de l'organisation, par des colonnes calculées propres à AD :
   - **Est admin** : l'un des Administrateurs des Paramètres (les propriétaires du document ont tout de toute façon) ;
   - **Est RH** : rattaché à une entité cochée « Fait la RH » (`Gouv_Entites.RH`) : BRC pour la DGOM, RH SMA, RH CABMOM ;
-  - **Est chef** : Fonction = Chef de bureau ou Adjoint au chef de bureau (venue d'AD par n8n) ;
+  - **Est chef** : Fonction = Chef ou Adjoint (venue d'AD par n8n) ;
   - **Est BSSIOM** : rattaché à l'équipe BSSIOM SI ;
   - **Entités vues** : la direction pour la RH et les chefs (l'Entité d'un agent, dans les fiches, est sa direction), tout le MOM pour le BSSIOM, sinon l'entité et ses sous-entités ;
   - **Bureaux** (calculée) : l'entité du chef et ses équipes ; **Par bureau** : chef hors RH.
@@ -149,7 +149,7 @@ Circuit complet rejoué par les comptes eux-mêmes ; 36 contrôles, tous conform
 ## Droits lus directement dans l'organisation (2026-11-27, suite)
 - Plus de colonnes « Est RH », « Est chef », « Est BSSIOM » ni de case « Fait la RH » sur les entités : les règles d'accès et le code lisent directement l'organisation.
   - **RH** : la personne est rattachée directement au **BRC** (DGOM), au **SMA** ou au **CABMOM** (règle : `user.Profil.Entite in [BRC, SMA, CABMOM]`). Les entités « RH SMA » et « RH CABMOM » ont été retirées.
-  - **Chef de bureau / adjoint** : d'après la **Fonction** (`user.Profil.Fonction in ["Chef de bureau", "Adjoint au chef de bureau"]`) ; sinon « Agent ».
+  - **Chef de bureau / adjoint** : d'après la **Fonction** (`user.Profil.Fonction in ["Chef", "Adjoint"]`) ; sinon « Autres ».
   - **Ouverture des comptes** : l'équipe **SI** du BSSIOM (`SI in user.Profil.Rattachements`).
 - Les équipes du BSSIOM s'appellent **SI** et **ASTROLAB** (noms complets BSSIOM/SI et BSSIOM/ASTROLAB), dans AD et dans Gouvernance.
 - Plus de colonne **Est admin** non plus : l'administrateur d'AD est le **propriétaire** du document (`user.Access == OWNER`). Restent seulement les colonnes calculées Entités vues, Bureaux et Par bureau, d'après l'entité et la fonction. Tests « Voir en tant que » refaits : chef du BCL et équipe SI OK.

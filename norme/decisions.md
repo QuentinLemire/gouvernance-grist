@@ -4,6 +4,17 @@ Une entrée par décision, la plus récente en haut. Format : date, décision, r
 
 ---
 
+### 2026-12-07 — Support Grist DGOM fusionné dans Gouvernance
+**Décision de Quentin** : tout le support (demandes, règles de prise en charge, référents) vit dans Gouvernance ; accepter
+un Grist en y collant son lien met directement à jour le suivi des Grist (Grist DGOM).
+**Fait** : tables Demandes, Referents, Regles_prise_en_charge recopiées (données comprises, bureaux recalés par nom : les
+numéros d'entité diffèrent entre documents) ; Grist_suivis fondu dans Grist_DGOM (+ Pris_en_charge) ; page 🎫 Demandes
+(widget support, accepterGrist) et 📏 Règles ; attribut Referent et règles du support ; matrice resserrée au BSSIOM
+(entité 12) car elle donnait tout à la DGOM (entité 1), ce qui serait devenu un trou dès l'inscription des demandeurs.
+Testé « en tant que » un agent hors BSSIOM : Accueil et Demandes seulement, sa ligne d'Utilisateurs, crée sa demande,
+ne change ni statut ni Grist DGOM. Le document Support est gardé en archive (Synchro vidée dans Grist DGOM).
+**Reste** : partager Gouvernance avec les agents qui feront des demandes (sans partage, le lien d'accueil ne s'ouvre pas).
+
 ### 2026-12-07 — Tout le socle en un clic sur un document vide
 **Fait** : « Installer tout le socle et ranger le menu » pose désormais tout en un clic. Avant, chaque envoi de règles d'accès
 (Est_moi, lignes asservies, visites, verrou) rechargeait la page au milieu de l'installation : seul Utilisateurs était créé, « incomplet ».
@@ -411,3 +422,7 @@ l'entité la plus ancienne et l'écrit dans son résumé (« ATTENTION noms d'en
 
 ## Flux n8n pilotés depuis Gouvernance (2026-12-02)
 **Décision** : le nœud Réglages ne connaît plus que Gouvernance. Le document maître et les documents à synchroniser sont choisis dans **Grist DGOM** (colonne `Synchro` : Maître / Asservi). Les espaces d'équipe prennent pour domaine le `Nom_complet` de l'entité (minuscules, sans accent, espaces → tirets). Les référents sont recensés dans Gouvernance, plus dans le document Support.
+
+## Fonction : Chef / Adjoint / Autres (2026-12-07)
+**Décision** : la liste fermée Gouv_Utilisateurs.Fonction (et Personnel.Fonction dans Arrivées-Départs) devient **Chef, Adjoint, Autres** (au lieu de Chef de bureau, Adjoint au chef de bureau, Agent). Les règles d'accès lisent `user.Profil.Fonction in ["Chef", "Adjoint"]`. Utilisateurs 3.9. Sur la fiche d'arrivée, **Bureau** devient un menu des bureaux existants (plus de création depuis la fiche) et **Section** une nouvelle colonne en texte libre (Personnel.Section, partie RH).
+**Raison** : demande de Quentin, pour des libellés courts identiques partout.
