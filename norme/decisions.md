@@ -465,3 +465,11 @@ l'entité la plus ancienne et l'écrit dans son résumé (« ATTENTION noms d'en
 ## Fonction : Chef / Adjoint / Autre (2026-12-07)
 **Décision** : la liste fermée Gouv_Utilisateurs.Fonction (et Personnel.Fonction dans Arrivées-Départs) devient **Chef, Adjoint, Autre** (au singulier, précision de Quentin le même jour ; au lieu de Chef de bureau, Adjoint au chef de bureau, Agent). Les règles d'accès lisent `user.Profil.Fonction in ["Chef", "Adjoint"]`. Utilisateurs 3.9. Sur la fiche d'arrivée, **Bureau** devient un menu des bureaux existants (plus de création depuis la fiche) et **Section** une nouvelle colonne en texte libre (Personnel.Section, partie RH).
 **Raison** : demande de Quentin, pour des libellés courts identiques partout.
+
+## 07/12/2026 – Liens vers une page Grist : forme /doc/<id>/p/N
+Depuis la mise à jour de grist.numerique.gouv.fr, un lien `…/o/<org>/<id>/p/N` (sans nom du document) perd la page et ouvre l'accueil.
+Les liens écrits dans le code ou les formules utilisent la forme `…/o/<org>/doc/<id>/p/N` (bouton support des accueils, message Tchap des demandes, courriels d'Arrivées-Départs).
+
+## 07/12/2026 – Arrivées-Départs : liste des grades
+Les grades sont une table `Grades` (page 📚 Référentiel, mêmes droits que les listes de diffusion : la RH ajoute, les chefs et adjoints lisent ; un grade porté par un agent ne se supprime pas).
+Dans la fiche, le grade se choisit dans cette liste ; un grade nouveau saisi par la RH s'y ajoute tout seul. La colonne `Personnel.Grade` redevient un texte.
