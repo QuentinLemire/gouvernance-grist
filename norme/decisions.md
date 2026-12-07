@@ -21,13 +21,13 @@ plus le sujet 👥 Utilisateurs ni sa page, et retire l'ancienne clé `Table_uti
 **Attention** : dans une application qui avait son registre (OPCOM), inscrire les personnes dans Gouv_Utilisateurs avant
 d'« Appliquer ces droits » (sinon les non-inscrits n'ont plus que l'Accueil).
 
-### 2026-12-07 — Statistiques des Grist en tableau de bord
-**Décision de Quentin** : la page 📊 Statistiques de Gouvernance devient un tableau de bord (widget `widget/statistiques.html`)
-plutôt que trois synthèses d'accès : il croise inventaire, Grist suivis, accès et demandes, ce qu'une page Grist ne sait
-pas faire. Chiffres clés (parc, suivis, actifs ≤ 30 j, dormants > 6 mois, personnes, externes, demandes ouvertes), parc par
-espace, activité par mois, tableau des Grist suivis (dernière modif, accès, venus, référents, demandes), accès par entité,
-support, et liste « À traiter » (demandes de plus de 7 jours, suivis sans référent ou dormants, externes, Grist actifs non
-suivis, dormants à archiver). Lecture seule.
+### 2026-12-07 — Statistiques des Grist : page Grist native
+**Décision de Quentin** : tableau de bord simple, sans widget, avec des vues Grist. Page 📊 Statistiques de Gouvernance :
+anneau « parc par état », barres « activité par mois de dernière modification », camembert « demandes par statut »,
+tableau des Grist suivis, barres « Grist par espace d'équipe », liste des Grist dormants (filtre État = Dormant).
+Colonnes formules ajoutées : Grist_Inventaire.Jours_sans_modif, Etat (Actif ≤ 30 j / Calme / Dormant > 180 j / Inconnu),
+Mois_modif ; Grist_DGOM.Inventaire (ligne de l'inventaire du même doc), Derniere_modif, Etat, Nb_referents, Jamais_venus,
+Demandes_ouvertes. Les anciennes synthèses d'accès (par type, personne, territoire) sont retirées.
 Le lien « Faire une demande au support » de l'accueil d'Arrivées-Départs pointait encore sur l'ancien support (page
 épinglée sur un commit antérieur) : page remise à la dernière version.
 
