@@ -358,8 +358,8 @@ const rolesAdmin = () => ['Administrateur'];
 /**
  * Référents du Grist (décision du 27/11/2026, remplace les Administrateurs) : autant de personnes que voulu, choisies
  * dans Maintenance › Paramètres (clé « Referents », courriels séparés par des virgules). Ce sont les interlocuteurs du
- * BSSIOM : seuls eux peuvent faire des demandes au support Grist pour ce document (n8n les reporte dans le
- * document Support). Ils n'ont aucun droit de plus sur les données (les droits passent par les entités).
+ * BSSIOM : seuls eux peuvent faire des demandes au support Grist pour ce document (n8n les reporte dans la
+ * table Referents de Gouvernance, lignes « Asservi »). Ils n'ont aucun droit de plus sur les données (les droits passent par les entités).
  */
 const DESCRIPTION_REFERENTS = "Référents du Grist (autant que voulu) : seuls eux peuvent faire des demandes au support Grist du BSSIOM pour ce document (aucun droit de plus sur les données)";
 const referents = () => String((etat.d?.Gouv_Parametres || []).find((p) => p.Cle === 'Referents')?.Valeur || '')
