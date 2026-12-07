@@ -4,6 +4,14 @@ Une entrée par décision, la plus récente en haut. Format : date, décision, r
 
 ---
 
+### 2026-12-07 — Tout le socle en un clic sur un document vide
+**Fait** : « Installer tout le socle et ranger le menu » pose désormais tout en un clic. Avant, chaque envoi de règles d'accès
+(Est_moi, lignes asservies, visites, verrou) rechargeait la page au milieu de l'installation : seul Utilisateurs était créé, « incomplet ».
+**Comment** : tous les sujets du socle sont installés ensemble, sans règles ; pages créées, menu rangé, pages standard renommées comme la norme ;
+puis UN SEUL envoi final (planNorme dans maintenance.js) : règles de la norme, rattachement des outils à Gouv_Administration,
+retrait de « Table1 » si elle est restée telle que Grist l'a créée (vide, colonnes A, B, C). « Réparer » utilise le même plan.
+**Vérifié** sur un document neuf : 6 tables, 8 pages, 14 règles, aucun champ orphelin, rien à réparer ensuite.
+
 ### 2026-11-25 — Modèle DGOM reconstruit ; créer une application sans dupliquer Gouvernance
 **Fait** : le Grist « 🧩 Modèle DGOM » (même lien) a été vidé puis remonté avec la procédure « document vierge » : page Maintenance,
 « Installer » des trois sujets du socle, « Créer les pages du socle », droits standard appliqués (25 règles, garde comprise).
