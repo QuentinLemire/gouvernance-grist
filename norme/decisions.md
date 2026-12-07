@@ -471,5 +471,5 @@ Depuis la mise à jour de grist.numerique.gouv.fr, un lien `…/o/<org>/<id>/p/N
 Les liens écrits dans le code ou les formules utilisent la forme `…/o/<org>/doc/<id>/p/N` (bouton support des accueils, message Tchap des demandes, courriels d'Arrivées-Départs).
 
 ## 07/12/2026 – Arrivées-Départs : liste des grades
-Les grades sont une table `Grades` (page 📚 Référentiel, mêmes droits que les listes de diffusion : la RH ajoute, les chefs et adjoints lisent ; un grade porté par un agent ne se supprime pas).
-Dans la fiche, le grade se choisit dans cette liste ; un grade nouveau saisi par la RH s'y ajoute tout seul. La colonne `Personnel.Grade` redevient un texte.
+La liste des grades est celle des choix de la colonne `Personnel.Grade` (colonne Choix, 19 grades) : pas de table à part.
+La fiche propose ces choix (plus les grades déjà saisis) ; la RH peut taper un autre grade. Un propriétaire ajoute un grade à la liste dans les réglages de la colonne.
