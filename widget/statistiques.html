@@ -33,11 +33,12 @@
     .tuile .valeur { font-size: 28px; }
     .deux { display: grid; grid-template-columns: minmax(260px, 1fr) 2fr; gap: 16px; align-items: start; }
     @media (max-width: 800px) { .deux { grid-template-columns: 1fr; } }
-    .liste button { display: flex; width: 100%; gap: 8px; align-items: center; text-align: left; background: #fff; border: 0;
-      border-bottom: 1px solid var(--bordure); padding: 10px 12px; cursor: pointer; font: inherit; flex-wrap: wrap; }
+    .liste button { display: block; width: 100%; text-align: left; background: #fff; border: 0; white-space: normal;
+      border-bottom: 1px solid var(--bordure); padding: 10px 12px; cursor: pointer; font: inherit; }
     .liste button:hover { background: var(--bleu-clair, #e3e3fd); }
     .liste button[aria-current="true"] { background: var(--bleu-clair, #e3e3fd); box-shadow: inset 4px 0 0 var(--bleu); }
-    .liste .nom { flex: 1 1 100%; font-weight: 600; }
+    .liste .nom { display: block; font-weight: 600; margin-bottom: 4px; }
+    .liste .infos { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
     .carte { padding: 16px 20px; }
     .carte h2 { margin-top: 0; }
     .tableau td, .tableau th { padding: 6px 10px; }
@@ -135,8 +136,8 @@ function afficher() {
     <div class="deux">
       <div class="carte" style="padding:0"><h2 style="padding:16px 20px 8px;margin:0">Grist suivis <span class="discret">${DATA.suivis.length}</span></h2>
         <div class="liste">${DATA.suivis.map((x) => `<button data-grist="${x.id}" aria-current="${x.id === VUE.grist}">
-          <span class="nom">${esc(x.Nom)}</span>${!x.refs.length ? '<span class="badge rouge">sans référent</span>' : ''}${badgeEtat(x.etat)}
-          <span class="discret">${x.acces.length} accès</span></button>`).join('')}</div></div>
+          <span class="nom">${esc(x.Nom)}</span><span class="infos">${badgeEtat(x.etat)}${!x.refs.length ? '<span class="badge rouge">sans référent</span>' : ''}
+          <span class="discret">${x.acces.length} accès</span></span></button>`).join('')}</div></div>
       ${fiche(s)}
     </div>`}
   </main>`;
