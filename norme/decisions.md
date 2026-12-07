@@ -21,6 +21,12 @@ plus le sujet 👥 Utilisateurs ni sa page, et retire l'ancienne clé `Table_uti
 **Attention** : dans une application qui avait son registre (OPCOM), inscrire les personnes dans Gouv_Utilisateurs avant
 d'« Appliquer ces droits » (sinon les non-inscrits n'ont plus que l'Accueil).
 
+### 2026-12-07 — Support : plus de règles de prise en charge ni de lien direct
+**Décision de Quentin** : le BSSIOM répond lui-même à chaque demande et décide de la prise en charge ; les Grist créés
+s'ajoutent à la main dans Grist DGOM. **Fait** : table Regles_prise_en_charge, page 📏 Règles, colonnes Criteres_remplis et
+Prise_en_charge, règles d'accès associées supprimées ; Message_tchap sans critères ni prise en charge ; widget support sans
+onglet Règles, sans verdict en direct ni champ « Lien direct » (accepterGrist retiré).
+
 ### 2026-12-07 — Support Grist DGOM fusionné dans Gouvernance
 **Décision de Quentin** : tout le support (demandes, règles de prise en charge, référents) vit dans Gouvernance ; accepter
 un Grist en y collant son lien met directement à jour le suivi des Grist (Grist DGOM).

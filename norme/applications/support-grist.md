@@ -1,13 +1,12 @@
 # Support Grist DGOM — fusionné dans Gouvernance (07/12/2026)
 
-**Le support vit désormais dans Gouvernance** (/o/bssiom/jQ3omn87Zkei) : page 🎫 Demandes (vue 38), sous 🗂️ Grist DGOM la page
-📏 Règles de prise en charge. L'ancien document (/o/arrivees-departsmom/ii79VDftXMj9) est gardé tel quel, en archive, et n'est
+**Le support vit désormais dans Gouvernance** (/o/bssiom/jQ3omn87Zkei) : page 🎫 Demandes (vue 38). L'ancien document (/o/arrivees-departsmom/ii79VDftXMj9) est gardé tel quel, en archive, et n'est
 plus synchronisé (Grist DGOM, colonne Synchro vidée). Ce qui a changé à la fusion :
 - `Grist_suivis` n'existe plus : c'était une copie de `Grist_DGOM` (mêmes lignes). `Grist_DGOM` reçoit la colonne
   `Pris_en_charge` ; `Demandes.Grist` et `Referents.Grists` pointent sur `Grist_DGOM`.
-- **Accepter une demande de création** : dans le widget (Toutes les demandes), le BSSIOM colle le lien du Grist créé et
-  enregistre : la ligne Grist DGOM est créée (nom, lien, pris en charge selon les règles), la demande y est reliée et passe à
-  « Résolue », le demandeur devient référent (ligne Referents saisie à la main). Un lien déjà dans la liste n'est pas recréé.
+- **Prise en charge et Grist créés (07/12/2026)** : plus de règles automatiques ni de champ « lien direct ». Le BSSIOM
+  décide et répond lui-même à chaque demande (statut, réponse) ; le Grist créé s'ajoute à la main dans 🗂️ Grist DGOM
+  (case Pris en charge comprise) et le référent dans Referents.
 - Droits de Gouvernance resserrés pour accueillir les demandeurs : la matrice donne tout au BSSIOM (entité 12, avant : toute
   la DGOM), la lecture des Entités et des Paramètres à la DGOM (1) ; Accès, Inventaire, Territoires, Journal : BSSIOM seul ;
   règle [Priorité] « chacun lit sa propre ligne d'Utilisateurs ». Règles du support reprises telles quelles (ci-dessous).
@@ -28,10 +27,8 @@ Inscrit dans la liste Grist DGOM de Gouvernance : GOUV_Utilisateur y inscrit tou
 ## Tables (hors norme)
 - `Demandes` : Type (« Demande sur un Grist » / « Création d'un Grist »), Grist, Objet, Description ; pour une création :
   Bureau, Nombre d'utilisateurs, hors bureau, hors ministère, données personnelles, durée, automatisation, lien avec
-  d'autres Grist ; `Criteres_remplis` et `Prise_en_charge` (calculées) ; Statut, Réponse ; traçabilité.
-- `Regles_prise_en_charge` : une règle par ligne (élément de la demande, seuil éventuel, active) ; une seule règle remplie
-  suffit pour que le BSSIOM prenne le Grist en charge. Règles de départ : plus de 10 utilisateurs, plusieurs bureaux,
-  utilisateurs hors ministère, données personnelles, automatisation, lien avec d'autres Grist.
+  d'autres Grist ; Statut, Réponse ; traçabilité.
+- (`Regles_prise_en_charge`, `Criteres_remplis`, `Prise_en_charge` supprimées le 07/12/2026.)
 
 ## Règles d'accès (attributs `Profil` = Utilisateurs, `Referent` = Referents)
 - Demandes : le BSSIOM voit et traite tout ; une demande de création se crée par tout inscrit ; une demande sur un Grist,
@@ -41,14 +38,14 @@ Inscrit dans la liste Grist DGOM de Gouvernance : GOUV_Utilisateur y inscrit tou
 
 ## Widget (page 🎫 Demandes)
 Custom widget builder, code dans le dépôt privé (`support/support.html`, `support/support.js`) : mes demandes,
-nouvelle demande (sur un de mes Grist / nouveau Grist, avec la prise en charge calculée en direct), mes Grist,
-toutes les demandes (BSSIOM : compteurs, filtres, statut et réponse), règles de prise en charge.
+nouvelle demande (sur un de mes Grist / nouveau Grist), mes Grist,
+toutes les demandes (BSSIOM : compteurs, filtres, statut et réponse).
 
 ## Notification Tchap (flux n8n GOUV_Support_Tchap, `OsBI0jrGicfiUPay`)
 - Toutes les 5 minutes, chaque demande non encore notifiée part dans le salon Tchap du support, puis la case
   `Notifie_tchap` (« Notifié Tchap ») est cochée : une demande n'est envoyée qu'une fois.
 - Le texte est écrit **dans Grist** par la formule `Message_tchap` (n°, type, objet, Grist, demandeur et bureau,
-  critères remplis, détail tronqué à 300 caractères, prise en charge, lien) : on le change sans toucher au flux.
+  détail tronqué à 300 caractères, lien) : on le change sans toucher au flux.
 - Envoi par le robot Tchap DGOM (nœud Matrix de n8n, serveur `matrix.agent.interieur.tchap.gouv.fr`). Le robot doit
   être invité dans le salon ; le flux accepte l'invitation lui-même. Le jeton du robot ne vit que dans l'identifiant n8n.
 - On ne répond pas depuis Tchap : la réponse se fait dans le widget.
