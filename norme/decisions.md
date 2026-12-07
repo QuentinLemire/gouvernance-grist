@@ -21,6 +21,16 @@ plus le sujet 👥 Utilisateurs ni sa page, et retire l'ancienne clé `Table_uti
 **Attention** : dans une application qui avait son registre (OPCOM), inscrire les personnes dans Gouv_Utilisateurs avant
 d'« Appliquer ces droits » (sinon les non-inscrits n'ont plus que l'Accueil).
 
+### 2026-12-07 — Statistiques des Grist en tableau de bord
+**Décision de Quentin** : la page 📊 Statistiques de Gouvernance devient un tableau de bord (widget `widget/statistiques.html`)
+plutôt que trois synthèses d'accès : il croise inventaire, Grist suivis, accès et demandes, ce qu'une page Grist ne sait
+pas faire. Chiffres clés (parc, suivis, actifs ≤ 30 j, dormants > 6 mois, personnes, externes, demandes ouvertes), parc par
+espace, activité par mois, tableau des Grist suivis (dernière modif, accès, venus, référents, demandes), accès par entité,
+support, et liste « À traiter » (demandes de plus de 7 jours, suivis sans référent ou dormants, externes, Grist actifs non
+suivis, dormants à archiver). Lecture seule.
+Le lien « Faire une demande au support » de l'accueil d'Arrivées-Départs pointait encore sur l'ancien support (page
+épinglée sur un commit antérieur) : page remise à la dernière version.
+
 ### 2026-12-07 — Support : plus de règles de prise en charge ni de lien direct
 **Décision de Quentin** : le BSSIOM répond lui-même à chaque demande et décide de la prise en charge ; les Grist créés
 s'ajoutent à la main dans Grist DGOM. **Fait** : table Regles_prise_en_charge, page 📏 Règles, colonnes Criteres_remplis et
