@@ -350,23 +350,40 @@ async function creerStructure(tables) {
   await retablirReferences(tables);
   await rangerColonnes(tables);
   await retirerPagesBrutes(nouvelles);
-  await assurerRegleEstMoi();
-  await assurerReglesNorme();
+  // installation complète du socle : les règles partent toutes ensemble à la fin (creerPages), sinon la page se recharge ici
+  if (!reglesDifferees) await assurerReglesNorme();
 }
 
+/** Vrai pendant « Installer tout le socle » : les règles d'accès sont posées en une fois, à la toute fin. */
+let reglesDifferees = false;
+
 /**
- * Règles de la norme posées par « Réparer » : lignes asservies (Gouv_Utilisateurs, Gouv_Entites) et visites (Gouv_Visites).
- * Retire les anciennes et pose les attendues EN UN SEUL ENVOI (planAcl), car Grist recharge le document et ce widget à chaque envoi de règles.
+ * Règles de la norme posées par « Réparer » : lignes asservies (Gouv_Utilisateurs, Gouv_Entites), visites (Gouv_Visites),
+ * colonne Est_moi et verrou de l'administration. Retire les anciennes et pose les attendues EN UN SEUL ENVOI (planAcl),
+ * car Grist recharge le document et ce widget à chaque envoi de règles.
  * Les colonnes protégées sont relues à chaque fois : une colonne ajoutée depuis fait reposer les règles.
  */
 async function assurerReglesNorme() {
+  const plan = await planNorme();
+  if (plan) await plan.envoyer();
+}
+
+/**
+ * Prépare (sans l'envoyer) un plan de règles avec tout ce qui manque à la norme. Rend null s'il n'y a rien à faire.
+ * @param {Array} autres  actions ordinaires à envoyer dans le même lot (ex. rattachement des outils)
+ * @returns {Promise<object|null>} plan de planAcl()
+ */
+async function planNorme(autres = []) {
   etat.acl = { ressources: (await lire('_grist_ACLResources')) || [], regles: (await lire('_grist_ACLRules')) || [] };
   await chargerStructure();
   const tables = TABLES_ASSERVIES.filter((t) => aTable(t) && !reglesAsserviesAJour(t));
   const visites = aTable('Gouv_Visites') && !reglesVisitesAJour();
-  if (!tables.length && !visites) return;
-  // TOUT EN UN SEUL ENVOI : Grist recharge le document et ce widget à chaque envoi de règles
+  const estMoi = colonne('Gouv_Utilisateurs', 'Est_moi') && colonne('Gouv_Utilisateurs', 'Courriel')
+    && !etat.acl.ressources.some((r) => r.tableId === 'Gouv_Utilisateurs' && r.colIds === 'Est_moi');
+  const verrou = aTable('Gouv_Administration') && !verrouAdminPresent();
+  if (!tables.length && !visites && !estMoi && !verrou && !autres.length) return null;
   const plan = planAcl();
+  plan.actions.push(...autres);
   const anciennes = [...tables.flatMap((t) => reglesAsserviesDe(t).map((r) => r.id)), ...(visites ? reglesVisitesDe().map((r) => r.id) : [])];
   if (anciennes.length) plan.actions.push(['BulkRemoveRecord', '_grist_ACLRules', anciennes]);
   // groupes de colonnes (ressources) qui restent sans aucune règle : retirés aussi (sinon ils gênent les suivants)
@@ -379,22 +396,15 @@ async function assurerReglesNorme() {
   for (const t of tables) for (const r of reglesAsservies(t)) plan.regle(t, r.cols, { aclFormula: r.aclFormula, permissionsText: r.permissionsText, rulePos: pos++, memo: r.memo });
   // visites : seuls les inscrits sont comptés (décision du 02/12/2026)
   if (visites) for (const r of reglesVisites()) plan.regle('Gouv_Visites', '*', r);
-  await tracer('Règles posées', [tables.length ? 'lignes asservies réservées au robot (' + tables.join(', ') + ')' : '', visites ? 'visites réservées aux inscrits' : ''].filter(Boolean).join(' ; '));
-  await plan.envoyer();
-}
-
-/**
- * Règle de la colonne Utilisateurs.Est_moi (norme Utilisateurs 3.7) : elle n'est lisible que sur la ligne de la personne
- * connectée, ce qui dit aux widgets (accueil : lien du support pour les référents) qui est connecté. Posée une fois,
- * avant les règles de la table ; rien n'est fait si la colonne manque ou si la règle existe déjà.
- */
-async function assurerRegleEstMoi() {
-  if (!colonne('Gouv_Utilisateurs', 'Est_moi') || !colonne('Gouv_Utilisateurs', 'Courriel')) return;
-  const res = (await lire('_grist_ACLResources')) || [];
-  if (res.some((r) => r.tableId === 'Gouv_Utilisateurs' && r.colIds === 'Est_moi')) return;
-  await agir([['AddRecord', '_grist_ACLResources', -1, { tableId: 'Gouv_Utilisateurs', colIds: 'Est_moi' }],
-    ['AddRecord', '_grist_ACLRules', null, { resource: -1, aclFormula: 'rec.Courriel != user.Email', permissionsText: '-R',
-      rulePos: 0.1, memo: 'Est moi : vrai sur la seule ligne de la personne connectée' }]]);
+  // Est_moi (norme Utilisateurs 3.7) : lisible sur la seule ligne de la personne connectée (dit aux widgets qui est connecté)
+  if (estMoi) plan.regle('Gouv_Utilisateurs', 'Est_moi', { aclFormula: 'rec.Courriel != user.Email', permissionsText: '-R', rulePos: 0.1,
+    memo: 'Est moi : vrai sur la seule ligne de la personne connectée' });
+  // verrou : les pages d'administration ne sont visibles que des propriétaires
+  if (verrou) for (const r of REGLES_VERROU_ADMIN) plan.regle('Gouv_Administration', '*', r);
+  const quoi = [tables.length ? 'lignes asservies réservées au robot (' + tables.join(', ') + ')' : '', visites ? 'visites réservées aux inscrits' : '',
+    estMoi ? 'colonne Est_moi' : '', verrou ? 'administration visible des seuls propriétaires' : ''].filter(Boolean);
+  if (quoi.length) await tracer('Règles posées', quoi.join(' ; '));
+  return plan;
 }
 
 /**
@@ -574,6 +584,7 @@ async function lirePages() {
  */
 async function creerPages(bouton, seulement = null) {
   await occupe(bouton, async () => {
+    if (!etat.sujets) await chargerSujets();   // l'état du socle doit être connu pour savoir quoi installer
     const presentes = new Set((await lirePages()).map((p) => p.cle));
     const tableRef = (t) => etat.meta.parId[t]?.id;
     const creees = [];
@@ -585,11 +596,13 @@ async function creerPages(bouton, seulement = null) {
     const aInstaller = seulement
       ? PAGES.filter((p) => seulement.includes(p.cle) && sujetDeLaPage(p) && (!aTable(p.table) || etat.sujets?.[sujetDeLaPage(p)]?.etat !== 'present')).map(sujetDeLaPage)
       : SUJETS.filter((x) => x.obligatoire && !sujetRemplace(x.fichier) && ['absent', 'partiel'].includes(etat.sujets?.[x.fichier]?.etat)).map((x) => x.fichier);
-    for (const sujet of [...new Set(aInstaller)]) {
-      await installerTablesSujet(sujet);
+    // Tout en une fois : tables (références entre sujets comprises), pas de règles ici : elles partent à la fin en un seul envoi
+    if (aInstaller.length) {
+      reglesDifferees = true;
+      try { await installerTablesSujet([...new Set(aInstaller)]); } finally { reglesDifferees = false; }
       await chargerStructure();
+      etat.sujets = null;   // état des sujets à relire : l'affichage doit montrer « installé »
     }
-    if (aInstaller.length) etat.sujets = null;   // état des sujets à relire : l'affichage doit montrer « installé »
     const outils = await tableDesOutils(await sectionsWidgets());
     for (const page of PAGES.filter((x) => !presentes.has(x.cle) && x.table && tableRef(x.table) && voulue(x))) {
       if (page.native) await creerPageNative(page, tableRef(page.table));
@@ -608,18 +621,8 @@ async function creerPages(bouton, seulement = null) {
     await retirerChampsOrphelins();
     await alignerPagesNatives();
     await rangerMenu();
-    if (creees.length) await tracer('Pages standard créées', creees.join(', '));
-    message(creees.length ? '✅ Pages créées : ' + esc(creees.join(', ')) : '✅ Menu remis dans l\'ordre de la norme.');
-    etat.pages = null; await actualiser();
-    // En dernier, car ces deux opérations peuvent recharger cette page (le reste est alors déjà fait) :
-    // 1. outils posés ailleurs (ex. la page Maintenance ajoutée à la main sur « Table1 » d'un document neuf),
-    //    rattachés à la table des outils pour hériter du même verrou ; cette page-ci en dernier ;
-    const aRattacher = (await sectionsWidgets()).filter((x) => pageDeLAdresse(x.vue.url || '')?.fichier === OUTIL.fichier);
-    const tables = Object.fromEntries(((await lire('_grist_Views_section')) || []).map((x) => [x.id, x.tableRef]));
-    const moi = (x) => location.href.includes('module=' + (x.module || ''));
-    const rattacher = aRattacher.filter((x) => outils && tables[x.id] !== outils).sort((a, b) => moi(a) - moi(b));
-    if (rattacher.length) await agir(await actionsRattacher(rattacher.map((x) => x.id), outils));
-    // 2. registre propre à l'application : déclaré dans les Paramètres, pour la page d'accueil (qui ne lit pas les règles)
+    await nommerPages();
+    // registre propre à l'application : déclaré dans les Paramètres, pour la page d'accueil (qui ne lit pas les règles)
     const R = registre();
     if (!R.norme && aTable('Gouv_Parametres') && parametres().Table_utilisateurs !== R.table) {
       const ligne = ((await lire('Gouv_Parametres')) || []).find((p) => p.Cle === 'Table_utilisateurs');
@@ -627,12 +630,53 @@ async function creerPages(bouton, seulement = null) {
         : ['AddRecord', 'Gouv_Parametres', null, { Cle: 'Table_utilisateurs', Valeur: R.table,
           Description: "Table des personnes de l'application (registre propre, lu par la page d'accueil)" }]]);
     }
-    // 3. verrou de l'administration (règles d'accès : recharge la page ; « Ranger le menu » une seconde fois finit le reste)
-    await chargerDonnees();
-    await poserVerrouAdmin();
-    // 4. mise en forme des courriels (si elle manque encore) : elle change la structure de la table.
+    // mise en forme des courriels (si elle manque encore)
     if (R.norme && aTable('Gouv_Utilisateurs')) await marquerCourriels('Gouv_Utilisateurs');
+    message(creees.length ? '✅ Pages créées : ' + esc(creees.join(', ')) + '. Règles d\'accès posées : la page se recharge.' : '✅ Menu remis dans l\'ordre de la norme.');
+    // EN DERNIER ET EN UN SEUL ENVOI, car il recharge cette page (Grist recharge le document à chaque envoi de règles,
+    // et cette page dès que sa section change de table) : rien ne doit rester à faire après.
+    //  - outils posés ailleurs (ex. la page Maintenance ajoutée à la main sur « Table1 » d'un document neuf),
+    //    rattachés à la table des outils pour hériter du même verrou ;
+    //  - « Table1 » d'un document neuf retirée si elle est restée telle que Grist l'a créée (vide, colonnes A, B, C) ;
+    //  - toutes les règles de la norme qui manquent (lignes asservies, visites, Est_moi, verrou de l'administration).
+    const aRattacher = (await sectionsWidgets()).filter((x) => pageDeLAdresse(x.vue.url || '')?.fichier === OUTIL.fichier);
+    const tables = Object.fromEntries(((await lire('_grist_Views_section')) || []).map((x) => [x.id, x.tableRef]));
+    const rattacher = aRattacher.filter((x) => outils && tables[x.id] !== outils).map((x) => x.id);
+    const autres = [...(rattacher.length ? await actionsRattacher(rattacher, outils) : []), ...(await actionsTable1(rattacher))];
+    const plan = await planNorme(autres);
+    if (creees.length) await tracer('Pages standard créées', creees.join(', '));
+    if (plan) await plan.envoyer();
+    etat.pages = null; await actualiser();
   });
+}
+
+/**
+ * « Table1 » d'un document neuf : retirée (avec ses pages) si elle est restée telle que Grist l'a créée : aucune ligne,
+ * seulement les colonnes vides A, B, C. La moindre donnée ou colonne ajoutée la garde.
+ * @param {number[]} partent  sections qui quittent Table1 dans le même envoi (ex. la page Maintenance posée dessus)
+ * @returns {Promise<Array>} actions
+ */
+async function actionsTable1(partent) {
+  const t = etat.meta.parId.Table1;
+  if (!t || t.colonnes.map((c) => c.colId).join() !== 'A,B,C' || t.colonnes.some((c) => c.formula)) return [];
+  if (((await lire('Table1')) || [{}]).length) return [];
+  const sections = ((await lire('_grist_Views_section')) || []).filter((x) => !partent.includes(x.id));
+  const pages = ((await lire('_grist_Views')) || []).filter((v) => { const s = sections.filter((x) => x.parentId === v.id);
+    return s.length && s.every((x) => x.tableRef === t.id); }).map((v) => ['RemoveView', v.id]);
+  return [...pages, ['RemoveTable', 'Table1']];
+}
+
+/**
+ * Pages standard au nom laissé par Grist ou saisi à la main (« Table1 », « Maintenance »…) : renommées comme la norme
+ * (« 🧱 Maintenance »). Seul l'émoji ou un nom sans rapport change ; une page déjà au nom de la norme ne bouge pas.
+ */
+async function nommerPages() {
+  const a = [];
+  for (const p of await lirePages()) {
+    const def = PAGES.find((x) => x.cle === p.cle);
+    if (def && p.nom !== def.nom) a.push(['UpdateRecord', '_grist_Views', p.viewRef, { name: def.nom }]);
+  }
+  if (a.length) await agir(a);
 }
 
 /**
@@ -820,8 +864,8 @@ async function etiqueterTables(fichiers) {
 
 async function installerTablesSujet(fichier) {
   {
-    // On installe aussi les sujets dont celui-ci dépend.
-    const aFaire = [fichier], vus = new Set(), tables = [];
+    // On installe aussi les sujets dont celui-ci dépend (plusieurs sujets à la fois : « Installer tout le socle »).
+    const aFaire = [].concat(fichier), vus = new Set(), tables = [];
     while (aFaire.length) {
       const f = aFaire.shift(); if (vus.has(f)) continue; vus.add(f);
       const def = etat.sujets?.[f]?.def || await lireDepot('structure/' + f + '.json');
@@ -832,7 +876,7 @@ async function installerTablesSujet(fichier) {
     await creerStructure(tables);
     await etiqueterTables(vus);
     await tracer('Sujet installé', [...vus].join(', '));
-    // En dernier (elle peut recharger cette page) : courriels invalides ou en double mis en forme.
+    // courriels invalides ou en double mis en forme
     if (vus.has('utilisateurs')) await marquerCourriels('Gouv_Utilisateurs');
     return vus;
   }
