@@ -676,6 +676,11 @@ async function nommerPages() {
     const def = PAGES.find((x) => x.cle === p.cle);
     if (def && p.nom !== def.nom) a.push(['UpdateRecord', '_grist_Views', p.viewRef, { name: def.nom }]);
   }
+  // widgets standard sans titre (Grist affiche alors « TABLE1 Personnalisée ») : titre de la norme, sans l'émoji
+  for (const x of await sectionsWidgets()) {
+    const def = pageDeLAdresse(x.vue.url || ''), sec = ((await lire('_grist_Views_section')) || []).find((y) => y.id === x.id);
+    if (def && sec && !sec.title) a.push(['UpdateRecord', '_grist_Views_section', x.id, { title: def.nom.replace(/^\S+\s/, '') }]);
+  }
   if (a.length) await agir(a);
 }
 
@@ -929,6 +934,26 @@ function ongletParametres() {
         : `<div class="encadre alerte">Pas de table Parametres : « Installer tout le socle » ci-dessus.</div>`}
     </section>`;
 }
+
+/**
+ * Dès l'ouverture : la page Maintenance posée à la main (ex. sur « Table1 » d'un document neuf, nommée « Table1 » ou « Page 2 »)
+ * prend son nom de la norme, « 🧱 Maintenance », et son widget le titre « Maintenance » au lieu de « TABLE1 Personnalisée ».
+ * Seule cette page est touchée ; les autres pages standard sont renommées par « Installer tout le socle » / « Ranger le menu ».
+ */
+async function nommerCettePage() {
+  if (!estProprietaire()) return;
+  const def = PAGES.find((x) => x.cle === 'maintenance');
+  const [vues, sections] = await Promise.all([lire('_grist_Views'), lire('_grist_Views_section')]);
+  const miennes = (await sectionsWidgets()).filter((x) => x.fichier === OUTIL.fichier && x.module === 'maintenance').map((x) => x.id);
+  const a = [];
+  for (const sec of (sections || []).filter((x) => miennes.includes(x.id))) {
+    const vue = (vues || []).find((v) => v.id === sec.parentId);
+    if (vue && vue.name !== def.nom) a.push(['UpdateRecord', '_grist_Views', vue.id, { name: def.nom }]);
+    if (!sec.title) a.push(['UpdateRecord', '_grist_Views_section', sec.id, { title: def.nom.replace(/^\S+\s/, '') }]);
+  }
+  if (a.length) await agir(a);
+}
+pret.then(() => nommerCettePage().catch((e) => console.warn('Nom de la page Maintenance : ' + e.message)));
 
 VUES.structure = () => ongletStructure() + ongletParametres();
 VUES.parametres = VUES.structure;
