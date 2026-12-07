@@ -23,7 +23,7 @@ d'« Appliquer ces droits » (sinon les non-inscrits n'ont plus que l'Accueil).
 
 ### 2026-12-07 — Statistiques des Grist : widget simple
 **Décision de Quentin** (après essai d'une page native) : un widget simple et efficace, `widget/statistiques.html`. Sept
-chiffres cliquables (parc, actifs ≤ 30 j, dormants > 6 mois, actifs non suivis, suivis sans référent, accès externes,
+chiffres cliquables (parc, actifs ≤ 30 j, dormants > 30 j, actifs non suivis, suivis sans référent, accès externes,
 demandes ouvertes) : un clic montre la liste correspondante. Dessous, la liste des Grist suivis ; un clic ouvre la fiche
 (état, dernière modification, accès et dernières visites, référents, demandes). Les colonnes formules ajoutées pendant
 l'essai natif restent (Grist_Inventaire.Etat, Jours_sans_modif, Mois_modif ; Grist_DGOM.Inventaire, Derniere_modif, Etat,

@@ -8,7 +8,7 @@
   TABLES LUES (lecture seule)
     Grist_Inventaire (tous les documents des espaces d'équipe, flux n8n GOUV_Referents), Grist_DGOM (Grist suivis),
     Grist_Acces (accès aux Grist suivis, flux GOUV_Utilisateur ; Role = entité), Referents, Demandes.
-  SEUILS : actif = modifié depuis 30 jours au plus ; dormant = plus de 6 mois (180 jours) sans modification.
+  SEUILS : actif = modifié depuis 30 jours au plus ; dormant = plus de 30 jours sans modification.
   INSTALLATION : widget personnalisé de la page 📊 Statistiques, lié à Grist_DGOM, accès complet au document.
 -->
 <html lang="fr">
@@ -53,12 +53,12 @@
 <script>
 'use strict';
 const { esc, lire } = window.Outils;
-const JOUR = 86400, ACTIF = 30, DORMANT = 180;
+const JOUR = 86400, ACTIF = 30;   // actif : modifié depuis 30 jours au plus ; au-delà : dormant (choix de Quentin)
 const age = (t) => (t ? Math.floor((Date.now() / 1000 - t) / JOUR) : null);
 const dateFr = (t) => (t ? new Date(t * 1000).toLocaleDateString('fr-FR') : '—');
 const ilYa = (j) => (j === null ? '—' : j < 1 ? "aujourd'hui" : j < 60 ? `il y a ${j} j` : `il y a ${Math.round(j / 30)} mois`);
-const etat = (j) => (j === null ? 'Inconnu' : j <= ACTIF ? 'Actif' : j > DORMANT ? 'Dormant' : 'Calme');
-const badgeEtat = (e) => `<span class="badge ${{ Actif: 'vert', Dormant: 'orange', Calme: 'bleu' }[e] || ''}">${e}</span>`;
+const etat = (j) => (j === null ? 'Inconnu' : j <= ACTIF ? 'Actif' : 'Dormant');
+const badgeEtat = (e) => `<span class="badge ${{ Actif: 'vert', Dormant: 'orange' }[e] || ''}">${e}</span>`;
 const ids = (v) => (Array.isArray(v) ? v.slice(1) : []);
 const norm = (s) => String(s || '').trim().toLowerCase();
 const lien = (url, texte) => (url ? `<a href="${esc(url)}" target="_blank" rel="noopener">${esc(texte)} ↗</a>` : esc(texte));
@@ -94,7 +94,7 @@ function tuiles() {
   return [
     { cle: 'parc', v: I.length, lib: 'Grist dans les espaces DGOM', det: () => tabGrist(I.slice().sort((a, b) => (a.jours ?? 1e9) - (b.jours ?? 1e9))) },
     { cle: 'actifs', v: I.filter((x) => x.etat === 'Actif').length, lib: `actifs (≤ ${ACTIF} j)`, c: 'vert', det: () => tabGrist(I.filter((x) => x.etat === 'Actif').sort((a, b) => a.jours - b.jours)) },
-    { cle: 'dormants', v: dormants.length, lib: 'dormants (> 6 mois)', c: dormants.length ? 'orange' : 'vert', det: () => tabGrist(dormants) },
+    { cle: 'dormants', v: dormants.length, lib: `dormants (> ${ACTIF} j)`, c: dormants.length ? 'orange' : 'vert', det: () => tabGrist(dormants) },
     { cle: 'nonsuivis', v: nonSuivis.length, lib: 'actifs mais pas suivis', c: nonSuivis.length ? 'orange' : 'vert', det: () => tabGrist(nonSuivis) + '<p class="discret">À ajouter à la liste Grist DGOM s\'ils doivent être suivis par le BSSIOM.</p>' },
     { cle: 'sansref', v: sansRef.length, lib: 'Grist suivis sans référent', c: sansRef.length ? 'rouge' : 'vert', det: () => table(['Grist', 'Accès'], sansRef.map((s) => [lien(s.Lien, s.Nom), s.acces.length])) + '<p class="discret">Le référent se déclare dans Maintenance › Paramètres du Grist.</p>' },
     { cle: 'externes', v: externes.length, lib: 'accès externes', c: externes.length ? 'orange' : 'vert', det: () => table(['Personne', 'Entité', 'Grist', 'Dernière visite'], externes.map((a) => [esc(a.Nom || a.Courriel), esc(a.Role || ''), esc((suivis.find((s) => s.id === a.Grist) || {}).Nom || ''), dateFr(a.Derniere_visite)])) },
