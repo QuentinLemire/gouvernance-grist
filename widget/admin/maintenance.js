@@ -660,9 +660,11 @@ async function actionsTable1(partent) {
   const t = etat.meta.parId.Table1;
   if (!t || t.colonnes.map((c) => c.colId).join() !== 'A,B,C' || t.colonnes.some((c) => c.formula)) return [];
   if (((await lire('Table1')) || [{}]).length) return [];
-  const sections = ((await lire('_grist_Views_section')) || []).filter((x) => !partent.includes(x.id));
-  const pages = ((await lire('_grist_Views')) || []).filter((v) => { const s = sections.filter((x) => x.parentId === v.id);
-    return s.length && s.every((x) => x.tableRef === t.id); }).map((v) => ['RemoveView', v.id]);
+  const toutes = (await lire('_grist_Views_section')) || [];
+  // une page qui garde un widget rattaché ailleurs (ex. Maintenance posée dans la page « Table1 », à côté de la grille) reste
+  const gardees = new Set(toutes.filter((x) => partent.includes(x.id)).map((x) => x.parentId));
+  const pages = ((await lire('_grist_Views')) || []).filter((v) => { const s = toutes.filter((x) => x.parentId === v.id);
+    return !gardees.has(v.id) && s.length && s.every((x) => x.tableRef === t.id); }).map((v) => ['RemoveView', v.id]);
   return [...pages, ['RemoveTable', 'Table1']];
 }
 
