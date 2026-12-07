@@ -11,6 +11,8 @@ Une entrée par décision, la plus récente en haut. Format : date, décision, r
 puis UN SEUL envoi final (planNorme dans maintenance.js) : règles de la norme, rattachement des outils à Gouv_Administration,
 retrait de « Table1 » si elle est restée telle que Grist l'a créée (vide, colonnes A, B, C). « Réparer » utilise le même plan.
 **Vérifié** sur un document neuf : 6 tables, 8 pages, 14 règles, aucun champ orphelin, rien à réparer ensuite.
+Dès l'ouverture, la page Maintenance posée à la main prend son nom (« 🧱 Maintenance », widget « Maintenance ») ; posée dans la page
+« Table1 » à côté de la grille, la page est gardée quand Table1 est retirée (vérifié).
 
 ### 2026-11-25 — Modèle DGOM reconstruit ; créer une application sans dupliquer Gouvernance
 **Fait** : le Grist « 🧩 Modèle DGOM » (même lien) a été vidé puis remonté avec la procédure « document vierge » : page Maintenance,

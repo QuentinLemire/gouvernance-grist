@@ -96,7 +96,8 @@ puis **« Enregistrer une copie »** dans l'espace voulu. La copie contient déj
 
 **À partir d'un document vierge** (ou d'une application existante) :
 1. ajouter une page → **Personnalisée** → **URL personnalisée** :
-   `https://quentinlemire.github.io/gouvernance-grist/widget/console.html?module=maintenance`, accès **« Accès complet au document »** ;
+   `https://quentinlemire.github.io/gouvernance-grist/widget/console.html?module=maintenance`, accès **« Accès complet au document »** (sur Table1, dans sa page ou une nouvelle) : à l'ouverture, la page se renomme
+   d'elle-même « 🧱 Maintenance » et son widget « Maintenance » ;
 2. dans cette page Maintenance : **« Installer tout le socle et ranger le menu »** (un seul clic, rien à « Réparer » ensuite) :
    les tables du socle (Utilisateurs & entités, Paramètres, Page d'accueil publique, verrou de l'administration), toutes les pages,
    le menu rangé et renommé, puis en un seul envoi final toutes les règles d'accès de la norme (lignes asservies, visites, Est_moi,
