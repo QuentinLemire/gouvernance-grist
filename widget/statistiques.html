@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<!--
+  Statistiques des Grist — DGOM (document Gouvernance, page 📊 Statistiques)
+  RÔLE
+    Tableau de bord simple du BSSIOM : quelques chiffres utiles sur le parc Grist ; un clic sur un chiffre montre
+    la liste correspondante, un clic sur un Grist suivi montre sa fiche (accès, référents, demandes).
+    Widget plutôt que page Grist : il croise inventaire, accès et demandes sur un seul écran (choix de Quentin, 07/12/2026).
+  TABLES LUES (lecture seule)
+    Grist_Inventaire (tous les documents des espaces d'équipe, flux n8n GOUV_Referents), Grist_DGOM (Grist suivis),
+    Grist_Acces (accès aux Grist suivis, flux GOUV_Utilisateur ; Role = entité), Referents, Demandes.
+  SEUILS : actif = modifié depuis 30 jours au plus ; dormant = plus de 6 mois (180 jours) sans modification.
+  INSTALLATION : widget personnalisé de la page 📊 Statistiques, lié à Grist_DGOM, accès complet au document.
+-->
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Statistiques des Grist</title>
+  <script src="https://docs.getgrist.com/grist-plugin-api.js"></script>
+  <script>
+    const VERSION_PAGE = new URLSearchParams(location.search).get('v') || '';
+    const RECHARGE = new URLSearchParams(location.search).get('r') || '';
+    const commun = (fichier) => 'commun/' + fichier + (VERSION_PAGE ? '?v=' + VERSION_PAGE : '') + (RECHARGE ? '&r=' + RECHARGE : '');
+    document.write('<link rel="stylesheet" href="' + commun('dsfr-grist.css') + '">');
+    document.write('<script src="' + commun('outils.js') + '"><\/script>');
+  </script>
+  <style>
+    main { padding: 16px; }
+    .tuiles { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 16px; }
+    button.tuile { text-align: left; cursor: pointer; font: inherit; }
+    button.tuile:hover { background: var(--bleu-clair, #e3e3fd); }
+    button.tuile[aria-pressed="true"] { outline: 3px solid var(--bleu); outline-offset: -3px; }
+    .tuile .valeur { font-size: 28px; }
+    .deux { display: grid; grid-template-columns: minmax(260px, 1fr) 2fr; gap: 16px; align-items: start; }
+    @media (max-width: 800px) { .deux { grid-template-columns: 1fr; } }
+    .liste button { display: flex; width: 100%; gap: 8px; align-items: center; text-align: left; background: #fff; border: 0;
+      border-bottom: 1px solid var(--bordure); padding: 10px 12px; cursor: pointer; font: inherit; }
+    .liste button:hover { background: var(--bleu-clair, #e3e3fd); }
+    .liste button[aria-current="true"] { background: var(--bleu-clair, #e3e3fd); box-shadow: inset 4px 0 0 var(--bleu); }
+    .liste .nom { flex: 1; font-weight: 600; }
+    .carte { padding: 16px 20px; }
+    .carte h2 { margin-top: 0; }
+    .tableau td, .tableau th { padding: 6px 10px; }
+    .discret { color: var(--texte-doux); font-size: 13px; }
+    dl.fiche { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; margin: 0 0 12px; }
+    dl.fiche dt { color: var(--texte-doux); }
+    dl.fiche dd { margin: 0; font-weight: 600; }
+  </style>
+</head>
+<body>
+<div id="page"><main><p class="vide">Chargement…</p></main></div>
+<script>
+'use strict';
+const { esc, lire } = window.Outils;
+const JOUR = 86400, ACTIF = 30, DORMANT = 180;
+const age = (t) => (t ? Math.floor((Date.now() / 1000 - t) / JOUR) : null);
+const dateFr = (t) => (t ? new Date(t * 1000).toLocaleDateString('fr-FR') : '—');
+const ilYa = (j) => (j === null ? '—' : j < 1 ? "aujourd'hui" : j < 60 ? `il y a ${j} j` : `il y a ${Math.round(j / 30)} mois`);
+const etat = (j) => (j === null ? 'Inconnu' : j <= ACTIF ? 'Actif' : j > DORMANT ? 'Dormant' : 'Calme');
+const badgeEtat = (e) => `<span class="badge ${{ Actif: 'vert', Dormant: 'orange', Calme: 'bleu' }[e] || ''}">${e}</span>`;
+const ids = (v) => (Array.isArray(v) ? v.slice(1) : []);
+const norm = (s) => String(s || '').trim().toLowerCase();
+const lien = (url, texte) => (url ? `<a href="${esc(url)}" target="_blank" rel="noopener">${esc(texte)} ↗</a>` : esc(texte));
+const docDe = (r) => r.Url_id || r.Doc_id || (String(r.Lien || '').match(/\/o\/[^/]+\/([A-Za-z0-9]{12,})/) || String(r.Lien || '').match(/\/doc\/([A-Za-z0-9]{12,})/) || [])[1] || '';
+const ouverte = (d) => !['Résolue', 'Refusée'].includes(d.Statut);
+
+let DATA = null, VUE = { tuile: null, grist: null };
+
+async function charger() {
+  const [I, G, A, R, D] = await Promise.all(['Grist_Inventaire', 'Grist_DGOM', 'Grist_Acces', 'Referents', 'Demandes'].map((t) => lire(t).then((x) => x || [])));
+  for (const x of I) { x.jours = age(x.Modifie_le); x.etat = etat(x.jours); }
+  const suivis = G.filter((g) => g.Nom).map((g) => {
+    const d = docDe(g).slice(0, 12);
+    const inv = d ? I.find((x) => [x.Url_id, x.Doc_id].some((v) => String(v || '').slice(0, 12) === d)) : null;
+    const acces = A.filter((a) => a.Grist === g.id);
+    const refs = [...new Set([...R.filter((r) => ids(r.Grists).includes(g.id)).map((r) => norm(r.Courriel)),
+      ...String(g.Referents || '').split(/[,;\s]+/).map(norm).filter((c) => c.includes('@'))])].filter(Boolean);
+    return { ...g, inv, jours: inv ? inv.jours : null, etat: inv ? inv.etat : 'Inconnu', acces, refs,
+      demandes: D.filter((x) => x.Grist === g.id), externes: acces.filter((a) => a.Type === 'Externe') };
+  }).sort((a, b) => b.acces.length - a.acces.length);
+  DATA = { I, A, D, suivis };
+}
+
+// Chaque chiffre : valeur, libellé, couleur, et le détail affiché au clic.
+function tuiles() {
+  const { I, A, D, suivis } = DATA;
+  const dormants = I.filter((x) => x.etat === 'Dormant').sort((a, b) => b.jours - a.jours);
+  const sansRef = suivis.filter((s) => !s.refs.length);
+  const externes = A.filter((a) => a.Type === 'Externe');
+  const ouvertes = D.filter(ouverte).sort((a, b) => (a.CreeLe || 0) - (b.CreeLe || 0));
+  const nonSuivis = I.filter((x) => x.etat === 'Actif' && !x.Dans_Grist_DGOM && !suivis.some((s) => s.inv === x));
+  const tabGrist = (l) => table(['Grist', 'Espace', 'Dernière modification', 'État'], l.map((x) => [lien(x.Lien, x.Nom), esc(x.Espace || ''), `${dateFr(x.Modifie_le)} <span class="discret">${ilYa(x.jours)}</span>`, badgeEtat(x.etat)]));
+  return [
+    { cle: 'parc', v: I.length, lib: 'Grist dans les espaces DGOM', det: () => tabGrist(I.slice().sort((a, b) => (a.jours ?? 1e9) - (b.jours ?? 1e9))) },
+    { cle: 'actifs', v: I.filter((x) => x.etat === 'Actif').length, lib: `actifs (≤ ${ACTIF} j)`, c: 'vert', det: () => tabGrist(I.filter((x) => x.etat === 'Actif').sort((a, b) => a.jours - b.jours)) },
+    { cle: 'dormants', v: dormants.length, lib: 'dormants (> 6 mois)', c: dormants.length ? 'orange' : 'vert', det: () => tabGrist(dormants) },
+    { cle: 'nonsuivis', v: nonSuivis.length, lib: 'actifs mais pas suivis', c: nonSuivis.length ? 'orange' : 'vert', det: () => tabGrist(nonSuivis) + '<p class="discret">À ajouter à la liste Grist DGOM s\'ils doivent être suivis par le BSSIOM.</p>' },
+    { cle: 'sansref', v: sansRef.length, lib: 'Grist suivis sans référent', c: sansRef.length ? 'rouge' : 'vert', det: () => table(['Grist', 'Accès'], sansRef.map((s) => [lien(s.Lien, s.Nom), s.acces.length])) + '<p class="discret">Le référent se déclare dans Maintenance › Paramètres du Grist.</p>' },
+    { cle: 'externes', v: externes.length, lib: 'accès externes', c: externes.length ? 'orange' : 'vert', det: () => table(['Personne', 'Entité', 'Grist', 'Dernière visite'], externes.map((a) => [esc(a.Nom || a.Courriel), esc(a.Role || ''), esc((suivis.find((s) => s.id === a.Grist) || {}).Nom || ''), dateFr(a.Derniere_visite)])) },
+    { cle: 'demandes', v: ouvertes.length, lib: 'demandes ouvertes', c: ouvertes.length ? 'orange' : 'vert', det: () => table(['Demande', 'Type', 'Statut', 'Déposée'], ouvertes.map((d) => [esc(d.Objet || '(sans objet)'), esc(d.Type || ''), esc(d.Statut || 'Nouvelle'), `${dateFr(d.CreeLe)} <span class="discret">${ilYa(age(d.CreeLe))}</span>`])) },
+  ];
+}
+
+function table(entetes, lignes) {
+  if (!lignes.length) return '<p class="vide">Rien à afficher.</p>';
+  return `<div class="defile"><table class="tableau"><thead><tr>${entetes.map((h) => `<th>${h}</th>`).join('')}</tr></thead>
+    <tbody>${lignes.map((l) => `<tr>${l.map((c) => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+}
+
+function fiche(s) {
+  if (!s) return '<div class="carte"><p class="vide">Cliquez sur un Grist pour voir sa fiche.</p></div>';
+  const vus = s.acces.filter((a) => a.Derniere_visite && age(a.Derniere_visite) <= ACTIF).length;
+  return `<div class="carte"><h2>${lien(s.Lien, s.Nom)}</h2>
+    <dl class="fiche">
+      <dt>État</dt><dd>${badgeEtat(s.etat)}</dd>
+      <dt>Dernière modification</dt><dd>${s.inv ? `${dateFr(s.inv.Modifie_le)} <span class="discret">${ilYa(s.jours)}</span>` : '<span class="discret">hors inventaire</span>'}</dd>
+      <dt>Accès</dt><dd>${s.acces.length} personne${s.acces.length > 1 ? 's' : ''}${s.externes.length ? ` dont ${s.externes.length} externe${s.externes.length > 1 ? 's' : ''}` : ''} · ${vus} venue${vus > 1 ? 's' : ''} depuis ${ACTIF} j</dd>
+      <dt>Référents</dt><dd>${s.refs.length ? esc(s.refs.join(', ')) : '<span class="badge rouge">aucun</span>'}</dd>
+      <dt>Suivi</dt><dd>${s.Pris_en_charge ? 'pris en charge par le BSSIOM' : 'autonome'} · synchro ${esc(s.Synchro || 'Asservi')}</dd>
+    </dl>
+    <h3>Personnes qui ont accès</h3>
+    ${table(['Personne', 'Entité', 'Type', 'Dernière visite'], s.acces.slice().sort((a, b) => (b.Derniere_visite || 0) - (a.Derniere_visite || 0))
+      .map((a) => [esc(a.Nom || a.Courriel), esc(a.Role || ''), a.Type === 'Externe' ? '<span class="badge orange">externe</span>' : 'interne', a.Derniere_visite ? `${dateFr(a.Derniere_visite)}` : '<span class="discret">jamais</span>']))}
+    ${s.demandes.length ? `<h3>Demandes au support</h3>${table(['Demande', 'Statut', 'Déposée'], s.demandes.map((d) => [esc(d.Objet || ''), esc(d.Statut || 'Nouvelle'), dateFr(d.CreeLe)]))}` : ''}
+  </div>`;
+}
+
+function afficher() {
+  const T = tuiles(), t = T.find((x) => x.cle === VUE.tuile);
+  const s = DATA.suivis.find((x) => x.id === VUE.grist) || null;
+  document.getElementById('page').innerHTML = `<main>
+    <div class="tuiles">${T.map((x) => `<button class="tuile ${x.c || ''}" data-tuile="${x.cle}" aria-pressed="${x.cle === VUE.tuile}">
+      <div class="valeur">${x.v}</div><div class="libelle">${esc(x.lib)}</div></button>`).join('')}</div>
+    ${t ? `<div class="carte"><h2>${t.v} ${esc(t.lib)} <button class="bouton petit" data-tuile="${t.cle}">Fermer</button></h2>${t.det()}</div>` : `
+    <div class="deux">
+      <div class="carte" style="padding:0"><h2 style="padding:16px 20px 8px;margin:0">Grist suivis <span class="discret">${DATA.suivis.length}</span></h2>
+        <div class="liste">${DATA.suivis.map((x) => `<button data-grist="${x.id}" aria-current="${x.id === VUE.grist}">
+          <span class="nom">${esc(x.Nom)}</span>${!x.refs.length ? '<span class="badge rouge">sans référent</span>' : ''}${badgeEtat(x.etat)}
+          <span class="discret">${x.acces.length} accès</span></button>`).join('')}</div></div>
+      ${fiche(s)}
+    </div>`}
+  </main>`;
+}
+
+document.addEventListener('click', (e) => {
+  const t = e.target.closest('[data-tuile]');
+  if (t) { VUE.tuile = VUE.tuile === t.dataset.tuile ? null : t.dataset.tuile; afficher(); return; }
+  const g = e.target.closest('[data-grist]');
+  if (g) { VUE.grist = Number(g.dataset.grist); afficher(); }
+});
+
+grist.ready({ requiredAccess: 'full' });
+let enCours = false;
+async function actualiser() {
+  if (enCours) return; enCours = true;
+  try { await charger(); if (VUE.grist === null && DATA.suivis.length) VUE.grist = DATA.suivis[0].id; afficher(); }
+  catch (e) { document.getElementById('page').innerHTML = `<main><div class="encadre erreur">Erreur : ${esc(e.message || e)}</div></main>`; }
+  finally { enCours = false; }
+}
+grist.onRecords(actualiser);
+actualiser();
+</script>
+</body>
+</html>
