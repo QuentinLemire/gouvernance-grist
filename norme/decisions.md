@@ -4,6 +4,14 @@ Une entrée par décision, la plus récente en haut. Format : date, décision, r
 
 ---
 
+### 2026-12-07 — Gouv_Utilisateurs est systématiquement la table asservie ; « Asservi » partout
+**Décision de Quentin** : dans tout Grist de la norme, Gouv_Utilisateurs est la table asservie (esclave) au maître.
+**Fait** : GOUV_Utilisateur traite tout Grist de Grist DGOM comme « Asservi » quand Synchro est vide ; seuls « Maître » et la
+nouvelle valeur « Hors synchro » (exception explicite, ex. l'ancien Support archivé) y échappent. Un Grist sans
+Gouv_Utilisateurs lisible n'est pas écrit (le bilan le signale). Les lignes saisies à la main (case décochée, ex. un externe)
+restent possibles et ne sont jamais touchées. Libellé de la case `Ajout_n8n` : « Asservi » dans tous les documents lisibles
+(Arrivées-Départs, ancien Support, InfographiesDGOM2, Gouvernance), comme dans la norme ; identifiant inchangé.
+
 ### 2026-12-07 — La norme installe toujours ses tables Gouv_…, Gouv_Utilisateurs est toujours le registre
 **Décision de Quentin** : à l'installation de la norme, les tables sont toujours des `Gouv_…`. Une table de personnes déjà
 présente (ex. `Utilisateurs`) n'est pas écrasée, mais `Gouv_Utilisateurs` devient la vraie table (registre).
