@@ -21,6 +21,12 @@ plus le sujet 👥 Utilisateurs ni sa page, et retire l'ancienne clé `Table_uti
 **Attention** : dans une application qui avait son registre (OPCOM), inscrire les personnes dans Gouv_Utilisateurs avant
 d'« Appliquer ces droits » (sinon les non-inscrits n'ont plus que l'Accueil).
 
+### 2026-12-07 — Gouvernance remplacé par sa copie
+Après la mise à jour du serveur Grist, Gouvernance est resté au schéma 47 et ne s'ouvrait plus (« MetaTableModel: tableData
+not yet loaded »). **Décision de Quentin** : copie du document (passée au schéma 48), qui reprend l'adresse courte
+`jQ3omn87Zkei` et le nom « 👑 Gouvernance » ; l'ancien devient `GouvernanceAncien0712` (« ANCIEN, bloqué au 07-12 »). Le robot
+n8n est propriétaire de la copie ; flux, accueils et liens utilisent l'adresse courte et suivent sans modification.
+
 ### 2026-12-07 — Statistiques des Grist : widget simple
 **Décision de Quentin** (après essai d'une page native) : un widget simple et efficace, `widget/statistiques.html`. Sept
 chiffres cliquables (parc, actifs ≤ 30 j, dormants > 30 j, actifs non suivis, suivis sans référent, accès externes,
