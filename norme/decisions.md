@@ -440,6 +440,6 @@ l'entité la plus ancienne et l'écrit dans son résumé (« ATTENTION noms d'en
 ## Flux n8n pilotés depuis Gouvernance (2026-12-02)
 **Décision** : le nœud Réglages ne connaît plus que Gouvernance. Le document maître et les documents à synchroniser sont choisis dans **Grist DGOM** (colonne `Synchro` : Maître / Asservi). Les espaces d'équipe prennent pour domaine le `Nom_complet` de l'entité (minuscules, sans accent, espaces → tirets). Les référents sont recensés dans Gouvernance, plus dans le document Support.
 
-## Fonction : Chef / Adjoint / Autres (2026-12-07)
-**Décision** : la liste fermée Gouv_Utilisateurs.Fonction (et Personnel.Fonction dans Arrivées-Départs) devient **Chef, Adjoint, Autres** (au lieu de Chef de bureau, Adjoint au chef de bureau, Agent). Les règles d'accès lisent `user.Profil.Fonction in ["Chef", "Adjoint"]`. Utilisateurs 3.9. Sur la fiche d'arrivée, **Bureau** devient un menu des bureaux existants (plus de création depuis la fiche) et **Section** une nouvelle colonne en texte libre (Personnel.Section, partie RH).
+## Fonction : Chef / Adjoint / Autre (2026-12-07)
+**Décision** : la liste fermée Gouv_Utilisateurs.Fonction (et Personnel.Fonction dans Arrivées-Départs) devient **Chef, Adjoint, Autre** (au singulier, précision de Quentin le même jour ; au lieu de Chef de bureau, Adjoint au chef de bureau, Agent). Les règles d'accès lisent `user.Profil.Fonction in ["Chef", "Adjoint"]`. Utilisateurs 3.9. Sur la fiche d'arrivée, **Bureau** devient un menu des bureaux existants (plus de création depuis la fiche) et **Section** une nouvelle colonne en texte libre (Personnel.Section, partie RH).
 **Raison** : demande de Quentin, pour des libellés courts identiques partout.

@@ -1,6 +1,6 @@
 {
   "format": "grist-structure",
-  "version": "3.8",
+  "version": "3.9",
   "sujet": "UTILISATEURS",
   "description": "Utilisateurs (annuaire : identité, rattachement, statut) et arborescence des entités ; base des droits, donnés par entité (une entité vaut pour elle et toutes celles en dessous). MOM et « Asservi » : personnes et entités du ministère recopiées par n8n depuis le document maître (Arrivées-Départs) ; seul le robot modifie une ligne asservie, sauf son Rôle. Rôle : rôles particuliers propres au document (les droits restent donnés par entité). Visites : la dernière ouverture du document par chaque personne (notée par la page d'accueil), pour compter les utilisateurs actifs.",
   "tables": [
@@ -113,9 +113,9 @@
           "type": "Choice",
           "widgetOptions": {
             "choices": [
-              "Chef de bureau",
-              "Adjoint au chef de bureau",
-              "Agent"
+              "Chef",
+              "Adjoint",
+              "Autre"
             ],
             "choiceOptions": {}
           }
