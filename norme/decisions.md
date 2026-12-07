@@ -4,6 +4,15 @@ Une entrée par décision, la plus récente en haut. Format : date, décision, r
 
 ---
 
+### 2026-12-07 — La norme installe toujours ses tables Gouv_…, Gouv_Utilisateurs est toujours le registre
+**Décision de Quentin** : à l'installation de la norme, les tables sont toujours des `Gouv_…`. Une table de personnes déjà
+présente (ex. `Utilisateurs`) n'est pas écrasée, mais `Gouv_Utilisateurs` devient la vraie table (registre).
+**Fait** : `registre()` (gestion.js) et `registrePersonnes()` (norme.js) rendent toujours Gouv_Utilisateurs (attribut déjà
+déclaré dessus, sinon `Profil`, ou `Profil_gouv` si « Profil » désigne déjà une autre table) ; la Maintenance ne remplace
+plus le sujet 👥 Utilisateurs ni sa page, et retire l'ancienne clé `Table_utilisateurs` ; la page d'accueil lit Gouv_Utilisateurs.
+**Attention** : dans une application qui avait son registre (OPCOM), inscrire les personnes dans Gouv_Utilisateurs avant
+d'« Appliquer ces droits » (sinon les non-inscrits n'ont plus que l'Accueil).
+
 ### 2026-12-07 — Support Grist DGOM fusionné dans Gouvernance
 **Décision de Quentin** : tout le support (demandes, règles de prise en charge, référents) vit dans Gouvernance ; accepter
 un Grist en y collant son lien met directement à jour le suivi des Grist (Grist DGOM).

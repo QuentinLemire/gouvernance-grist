@@ -332,19 +332,19 @@ const choix = (t, c) => json(colonne(t, c)?.widgetOptions, {}).choices || [];
 const roles = () => choix(registre().table, 'Role');
 
 /**
- * Registre des personnes de l'application, lu dans les règles d'accès : l'attribut utilisateur qui retrouve
- * la personne connectée par son courriel (charId « Email »). Par défaut (document neuf, Arrivées-Départs…) :
- * la table Gouv_Utilisateurs et l'attribut user.Profil. Une application existante garde le sien
- * (OPCOM : table Utilisateurs, attribut user.Permission, plusieurs rôles par personne) ; la norme s'y adapte.
- * Sans attribut déclaré : la clé Table_utilisateurs des Paramètres, sinon Gouv_Utilisateurs.
+ * Registre des personnes : TOUJOURS la table Gouv_Utilisateurs de la norme (décision du 07/12/2026). Une table de
+ * personnes propre à l'application (ex. OPCOM : Utilisateurs, attribut user.Permission) n'est ni écrasée ni modifiée :
+ * elle garde ses règles métier, mais c'est Gouv_Utilisateurs qui porte l'inscription, les entités et les droits de la norme.
+ * Attribut : celui déjà déclaré sur Gouv_Utilisateurs, sinon user.Profil (user.Profil_gouv si « Profil » est déjà pris
+ * par l'attribut d'une autre table : Grist refuse deux attributs du même nom).
  * @returns {{table: string, attribut: string, norme: boolean, multi: boolean, actif: boolean, declare: boolean}}
  */
 function registre() {
   const attributs = (etat.acl?.regles || []).map((r) => json(r.userAttributes, {})).filter((a) => a.name && a.tableId && a.charId === 'Email');
-  const a = attributs.find((x) => x.tableId === 'Gouv_Utilisateurs') || attributs.find((x) => x.name === ATTRIBUT) || attributs[0];
-  const parametre = (etat.d?.Gouv_Parametres || []).find((p) => p.Cle === 'Table_utilisateurs')?.Valeur;
-  const table = a?.tableId || (parametre && aTable(parametre) ? parametre : 'Gouv_Utilisateurs');
-  return { table, attribut: a?.name || ATTRIBUT, norme: table === 'Gouv_Utilisateurs', declare: !!a,
+  const table = 'Gouv_Utilisateurs';
+  const a = attributs.find((x) => x.tableId === table);
+  const pris = attributs.some((x) => x.name === ATTRIBUT && x.tableId !== table);
+  return { table, attribut: a?.name || (pris ? ATTRIBUT + '_gouv' : ATTRIBUT), norme: true, declare: !!a,
     multi: /^ChoiceList/.test(colonne(table, 'Role')?.type || ''), actif: !!colonne(table, 'Actif'),
     // Droits par entité (norme depuis le 27/11/2026) : registre sans colonne Rôle, avec Rattachements (l'entité et
     // toutes celles au-dessus). Une application qui garde une colonne Rôle (OPCOM, Arrivées-Départs) garde ses rôles.

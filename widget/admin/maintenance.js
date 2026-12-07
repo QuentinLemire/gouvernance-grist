@@ -268,11 +268,6 @@ function ongletStructure() {
 
   // Socle : tables, puis pages
   const socle = SUJETS.filter((s) => s.obligatoire).map((s) => {
-    if (sujetRemplace(s.fichier)) {
-      const R = registre();
-      return `<div class="sujet"><div><b>${esc(s.nom)}</b><br><small>Remplacé par le registre de l'application : table <b>${esc(R.table)}</b>
-        (attribut user.${esc(R.attribut)}${R.multi ? ', plusieurs rôles par personne' : ''}). La norme s'y adapte.</small></div><span class="badge vert">registre de l'application</span></div>`;
-    }
     const { ajouts, details, x } = ligneSujet(s);
     return `<div class="sujet"><div><b>${esc(s.nom)}</b><br><small>${x.def ? esc(x.def.description || '') : ''}${details}</small></div>
       ${aPublier(ajouts)} ${etatSocle[x.etat]} ${x.etat === 'absent' || x.etat === 'partiel' ? `<button class="bouton petit primaire" data-action="installer" data-sujet="${s.fichier}">Réparer</button>` : ''}</div>`;
@@ -536,13 +531,13 @@ async function tableDesOutils(sections) {
 }
 
 /**
- * Pages du socle que la norme ne demande pas dans ce document. Toutes les pages du socle sont exigées
- * (le paramètre Pages_retirees a été supprimé le 25/11/2026), sauf l'annuaire 👥 Utilisateurs quand
- * l'application garde son propre registre des personnes (ex. OPCOM) : elle a déjà sa page, pas de doublon.
+ * Pages du socle que la norme ne demande pas dans ce document : aucune. Toutes les pages du socle sont exigées
+ * (Pages_retirees supprimé le 25/11/2026) ; depuis le 07/12/2026 la norme installe toujours ses tables Gouv_…,
+ * y compris Gouv_Utilisateurs à côté d'une table de personnes propre à l'application (laissée telle quelle).
  */
-const pagesRetirees = () => new Set(registre().norme ? [] : ['utilisateurs']);
-/** Le sujet du socle est-il remplacé par l'application ? (registre des personnes propre : pas de Gouv_Utilisateurs) */
-const sujetRemplace = (fichier) => fichier === 'utilisateurs' && !registre().norme;
+const pagesRetirees = () => new Set();
+/** Plus aucun sujet du socle n'est remplacé par une table de l'application (décision du 07/12/2026). */
+const sujetRemplace = () => false;
 
 /** La page standard affichée par une adresse de widget (fichier, et module pour la console), ou undefined. */
 function pageDeLAdresse(url) {
@@ -622,16 +617,11 @@ async function creerPages(bouton, seulement = null) {
     await alignerPagesNatives();
     await rangerMenu();
     await nommerPages();
-    // registre propre à l'application : déclaré dans les Paramètres, pour la page d'accueil (qui ne lit pas les règles)
-    const R = registre();
-    if (!R.norme && aTable('Gouv_Parametres') && parametres().Table_utilisateurs !== R.table) {
-      const ligne = ((await lire('Gouv_Parametres')) || []).find((p) => p.Cle === 'Table_utilisateurs');
-      await agir([ligne ? ['UpdateRecord', 'Gouv_Parametres', ligne.id, { Valeur: R.table }]
-        : ['AddRecord', 'Gouv_Parametres', null, { Cle: 'Table_utilisateurs', Valeur: R.table,
-          Description: "Table des personnes de l'application (registre propre, lu par la page d'accueil)" }]]);
-    }
+    // l'ancienne clé Table_utilisateurs (registre propre à l'application) ne sert plus : Gouv_Utilisateurs est le registre
+    const ancienne = ((await lire('Gouv_Parametres')) || []).find((p) => p.Cle === 'Table_utilisateurs');
+    if (ancienne) await agir([['RemoveRecord', 'Gouv_Parametres', ancienne.id]]);
     // mise en forme des courriels (si elle manque encore)
-    if (R.norme && aTable('Gouv_Utilisateurs')) await marquerCourriels('Gouv_Utilisateurs');
+    if (aTable('Gouv_Utilisateurs')) await marquerCourriels('Gouv_Utilisateurs');
     message(creees.length ? '✅ Pages créées : ' + esc(creees.join(', ')) + '. Règles d\'accès posées : la page se recharge.' : '✅ Menu remis dans l\'ordre de la norme.');
     // EN DERNIER ET EN UN SEUL ENVOI, car il recharge cette page (Grist recharge le document à chaque envoi de règles,
     // et cette page dès que sa section change de table) : rien ne doit rester à faire après.

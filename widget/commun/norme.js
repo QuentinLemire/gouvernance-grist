@@ -164,12 +164,13 @@
    */
   function registrePersonnes(regles, colonnesDe) {
     const attributs = (regles || []).map((r) => json(r.userAttributes, {})).filter((a) => a.name && a.tableId && a.charId === 'Email');
-    const a = attributs.find((x) => x.tableId === 'Gouv_Utilisateurs') || attributs.find((x) => x.name === 'Profil') || attributs[0];
-    const table = a?.tableId || 'Gouv_Utilisateurs';
+    // toujours Gouv_Utilisateurs (décision du 07/12/2026) : une table de personnes de l'application ne la remplace plus
+    const table = 'Gouv_Utilisateurs';
+    const a = attributs.find((x) => x.tableId === table);
     const role = (colonnesDe.get(table) || []).find((c) => c.colId === 'Role');
     // droits par entité (norme depuis le 27/11/2026) : pas de colonne Rôle, une colonne Rattachements
     const parEntites = (colonnesDe.get(table) || []).some((c) => c.colId === 'Rattachements');
-    return { table, attribut: a?.name || 'Profil', norme: table === 'Gouv_Utilisateurs', declare: !!a, multi: /^ChoiceList/.test(role?.type || ''), parEntites };
+    return { table, attribut: a?.name || 'Profil', norme: true, declare: !!a, multi: /^ChoiceList/.test(role?.type || ''), parEntites };
   }
   /** Rôles d'une personne : une liste (colonne Role à choix multiples, encodée ['L', …]) ou un seul rôle. */
   const rolesDe = (u) => { const v = u?.Role; return Array.isArray(v) ? (v[0] === 'L' ? v.slice(1) : v).filter(Boolean) : v ? [v] : []; };
@@ -181,12 +182,6 @@
       // Module facultatif non installé (aucune de ses tables propres) : ce n'est pas un écart.
       const propres = sujet.def.tables.filter((t) => !t.extension);
       if (!sujet.obligatoire && propres.every((t) => !d.colonnesDe.get(t.tableId))) continue;
-      // Personnes et entités : remplacées par le registre propre à l'application (la norme s'y adapte)
-      if (sujet.fichier === 'utilisateurs' && !d.personnes.norme) {
-        lignes.push({ principe: 'P1', objet: 'P1 Registre des personnes', etat: OK, elements: [], outil: 'maintenance',
-          detail: `Registre de l'application : table ${d.personnes.table} (attribut user.${d.personnes.attribut}${d.personnes.multi ? ', plusieurs rôles par personne' : ''}) ; Gouv_Utilisateurs et Gouv_Entites non requises` });
-        continue;
-      }
       for (const t of sujet.def.tables) {
         const cols = d.colonnesDe.get(t.tableId);
         const objet = `P1 ${t.tableId}` + (t.extension ? ' (colonnes du sujet ' + sujet.fichier + ')' : '') + (sujet.obligatoire ? '' : ' (hors socle)');
