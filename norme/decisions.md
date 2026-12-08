@@ -473,3 +473,7 @@ Les liens écrits dans le code ou les formules utilisent la forme `…/o/<org>/d
 ## 07/12/2026 – Arrivées-Départs : liste des grades
 La liste des grades est celle des choix de la colonne `Personnel.Grade` (colonne Choix, 19 grades) : pas de table à part.
 La fiche propose ces choix (plus les grades déjà saisis) ; la RH peut taper un autre grade. Un propriétaire ajoute un grade à la liste dans les réglages de la colonne.
+
+## 08/12/2026 – Arrivées-Départs : nouvelle fiche du BRC = circuit DGOM
+Une nouvelle fiche prend l'entité RH de la personne qui la crée, en remontant son entité jusqu'à une entité d'`Entites_AD` qui a un en-tête : BRC (ou tout bureau DGOM) → DGOM, SMA → SMA, CABMOM → CABMOM.
+Avant, une fiche créée au BRC prenait l'entité « BRC », passait en « RH seul » et la RH voyait et remplissait toute la fiche. Désormais : la RH remplit sa partie, transmet, le bureau remplit la sienne ; la fiche entière n'est visible qu'une fois signée (les propriétaires du document voient tout).
