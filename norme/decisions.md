@@ -479,3 +479,7 @@ Une nouvelle fiche prend l'entité RH de la personne qui la crée, en remontant 
 Avant, une fiche créée au BRC prenait l'entité « BRC », passait en « RH seul » et la RH voyait et remplissait toute la fiche. Désormais : la RH remplit sa partie, transmet, le bureau remplit la sienne ; la fiche entière n'est visible qu'une fois signée (les propriétaires du document voient tout).
 La liste « entité » de la fiche d'arrivée ne propose plus que les directions (DGOM, SMA, CABMOM) : choisir BRC remettait la fiche en « RH seul ». Pour la RH du BRC, il n'y a qu'un choix (DGOM) : la liste est cachée.
 La liste BUREAU de la fiche est une liste faite maison (pas la liste du navigateur) : chaque sous-direction en gras, cliquable comme affectation, puis ses bureaux décalés ; ensuite les entités rattachées directement à la direction ; ordre alphabétique dans chaque groupe.
+
+## 08/12/2026 – Arrivées-Départs : bannette au style DSFR
+La bannette passe en onglets (À compléter et signer, Accès à ouvrir, Comptes à fermer, À valider (RH), Déjà traités), chacun avec son nombre de fiches ; une seule rubrique affichée à la fois.
+Recherche (nom, bureau, grade, fonction) dans l'onglet affiché ; 20 fiches affichées, « Afficher plus » pour la suite. Chaque fiche : nom, grade et fonction, bureau en étiquette, badge d'échéance (en retard en rouge, dans les 7 jours en orange).
