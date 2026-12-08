@@ -483,3 +483,7 @@ La liste BUREAU de la fiche est une liste faite maison (pas la liste du navigate
 ## 08/12/2026 – Arrivées-Départs : bannette au style DSFR
 La bannette passe en onglets (À compléter et signer, Accès à ouvrir, Comptes à fermer, À valider (RH), Déjà traités), chacun avec son nombre de fiches ; une seule rubrique affichée à la fois.
 Recherche (nom, bureau, grade, fonction) dans l'onglet affiché. Fiches en cartes compactes sur 3 colonnes (texte 14 px), 21 affichées puis « Afficher plus » ; une fiche ouverte prend toute la largeur. Chaque carte : nom, grade et fonction, bureau en étiquette, badge d'échéance (en retard en rouge, dans les 7 jours en orange).
+
+## 08/12/2026 – Arrivées-Départs : cases remplies d'office
+- La liste « DGOM xxx CB et CBA » suit la fonction : cochée d'office quand la fonction passe à Chef ou Adjoint, décochée sinon ; sa case n'est plus modifiable à la main (tant que l'arrivée n'est pas signée).
+- Compte de messagerie, droits standards d'accès aux dossiers et accès internet (ORION) sont à « Oui » par défaut sur toute nouvelle fiche d'arrivée (valeur par défaut des colonnes Arrivee.Compte_messagerie, Droits_standards, Orion) ; ils restent modifiables.
