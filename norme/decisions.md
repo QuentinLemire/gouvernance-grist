@@ -500,3 +500,4 @@ Recherche (nom, bureau, grade, fonction) dans l'onglet affiché. Fiches en carte
   - chaque carte montre « Sous-direction › BUREAU » et la fonction en pastille de couleur (Chef bleu foncé, Adjoint bleu clair, autre orangé) ;
   - le chef ou l'adjoint du bureau (et la RH qui signe pour SMA/CABMOM) retire sa signature à tout moment, même après l'envoi, pour mettre la fiche à jour : la fiche redevient « non envoyée » ; règles 415 à 418 sans la condition « pas encore envoyée », règles 458 à 461 qui autorisent à remettre « envoyée » à faux en même temps ;
   - chef ou adjoint : MAARCH coché d'office (comme la liste CB et CBA), mention « à ajouter dans la boucle de signataires Maarch » sur la fiche et dans la bannette du BSSIOM.
+- Départ d'un chef ou d'un adjoint (08/12/2026) : « à retirer de la boucle de signataires Maarch », à côté de la fermeture du compte Maarch sur la fiche de départ et dans la bannette du BSSIOM (Comptes à fermer).
