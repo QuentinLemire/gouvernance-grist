@@ -477,3 +477,4 @@ La fiche propose ces choix (plus les grades déjà saisis) ; la RH peut taper un
 ## 08/12/2026 – Arrivées-Départs : nouvelle fiche du BRC = circuit DGOM
 Une nouvelle fiche prend l'entité RH de la personne qui la crée, en remontant son entité jusqu'à une entité d'`Entites_AD` qui a un en-tête : BRC (ou tout bureau DGOM) → DGOM, SMA → SMA, CABMOM → CABMOM.
 Avant, une fiche créée au BRC prenait l'entité « BRC », passait en « RH seul » et la RH voyait et remplissait toute la fiche. Désormais : la RH remplit sa partie, transmet, le bureau remplit la sienne ; la fiche entière n'est visible qu'une fois signée (les propriétaires du document voient tout).
+La liste « entité » de la fiche d'arrivée ne propose plus que les directions (DGOM, SMA, CABMOM) : choisir BRC remettait la fiche en « RH seul ». Pour la RH du BRC, il n'y a qu'un choix (DGOM) : la liste est cachée.
