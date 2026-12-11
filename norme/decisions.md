@@ -554,3 +554,9 @@ Les courriels de secrétariat qu'elle contenait (CABDG, SDAJI, SDEPDE, SDPEEDD, 
 
 ## 11/12/2026 – Arrivées-Départs : fermeture HESPERIS au départ par le BSSIOM
 Colonne Depart.Fermeture_hesperis (« Fermeture de la ligne mobile HESPERIS »), cochée d'office si HESPERIS avait été demandé ou ouvert à l'arrivée ; ligne sur la fiche de départ (DGOM/BSSIOM) et dans « Comptes à fermer » (case BSSIOM « ORION, Maarch et HESPERIS fermés »). Règles : ressource 65 et règle 172. Valeurs d'avant : sauvegardes/acl-avant-hesperis-2026-12-11.txt.
+
+## 11/12/2026 – Arrivées-Départs : les administrateurs Grist ajoutent des utilisateurs à la main
+Règle 313 (Gouv_Utilisateurs, `user.Profil.Administrateur_Grist`) passée de lecture seule à +CRUD : ils ajoutent, corrigent et suppriment les utilisateurs saisis à la main (case « Asservi » décochée : prestataires, comptes particuliers). Les lignes asservies restent réservées au robot n8n (règles 448 à 450). n8n ne touche jamais une ligne non asservie sans fiche ; une ligne manuelle dont le courriel a une fiche Personnel devient asservie. Testé : ajout, modification, suppression OK ; création d'une ligne asservie refusée.
+
+## 11/12/2026 – Arrivées-Départs : VOIX, CHORUS et DIALOGUE hors du ticket SETNA (pour l'instant)
+Le choix reste affiché sur la fiche, mais n'entre plus dans Arrivee.Taches_RH (ni leur retrait dans Depart.Taches_RH_depart). La bannette RH le signale sous le ticket.
