@@ -504,3 +504,53 @@ Recherche (nom, bureau, grade, fonction) dans l'onglet affiché. Fiches en carte
 - Rôles et « Déjà traités » (08/12/2026) :
   - un seul format pour les rôles, partout : pastille claire en gras, Chef bleu (#E3E3FD / #000091), Adjoint vert (#B8FEC9 / #18753C), Autre gris (#EEEEEE / #3A3A3A) ; mêmes couleurs dans la colonne Fonction de Personnel et de Gouv_Utilisateurs (AD et Gouvernance) et sur les cartes de la Bannette ;
   - l'onglet « Déjà traités » du BSSIOM ne garde que ce qu'il a coché ces 7 derniers jours (constante JOURS_ERREUR), comptés depuis le jour où il a coché (Personnel.Ouvert_bssiom_le, Ferme_bssiom_le) : passé ce délai, la fiche n'y est plus et ne se décoche plus depuis la Bannette.
+
+## 10/12/2026 – Arrivées-Départs : plus de table Entites_AD
+**Décision** : la table `Entites_AD` est supprimée ; AD n'utilise que `Gouv_Entites`, qui reste identique à la norme (aucune colonne ajoutée). Les réglages se déduisent de l'arbre des entités et des entités RH (BRC, SMA, CABMOM : n° 4, 2, 3, comme dans les règles d'accès) :
+- entité d'une nouvelle fiche = la direction de la personne qui la crée (`Gouv_Utilisateurs.Direction`) ;
+- en-tête des fiches (`Personnel.Emetteur`) = chemin de l'entité RH de la direction : DGOM/BRC, SMA, CABMOM ;
+- la RH signe elle-même (`Signe_par_RH`) quand la direction est elle-même l'entité RH (SMA, CABMOM) ;
+- `Personnel.Etape` = « RH seul » dans ce cas ou pour un agent affecté au BRC (plus de nom « BRC » écrit en dur).
+Les courriels de secrétariat qu'elle contenait (CABDG, SDAJI, SDEPDE, SDPEEDD, SDPISA) ne servaient à rien dans le document : supprimés. Valeurs vérifiées identiques avant et après sur toutes les fiches et sur des fiches d'essai SMA, CABMOM, BRC et BCL.
+
+## 10/12/2026 – Arrivées-Départs : règles d'accès corrigées après tests de tous les rôles
+**Décision** : corrections faites après avoir joué chaque rôle « en tant que » (RH BRC et SMA, chef et adjoint, BSSIOM) sur des fiches de test, puis vérifiées de la même façon (sauvegarde des règles d'avant : arrivees-departs-widgets/sauvegardes/acl-avant-correctifs-2026-12-10.json) :
+- le BSSIOM voit les fiches **envoyées** de toutes les directions et y coche ORION, MAARCH, « fait » et « comptes fermés » (règles 20, 112, 113, 170, 171, 100, 382, 158) : avant, les arrivées du SMA et du CABMOM restaient « Envoyée » faute de BSSIOM pour les ouvrir ;
+- retirer une signature annule l'envoi en même temps : plus de fiche « envoyée mais non signée » (règles 90, 415, 416, 148, 417, 418) ;
+- la RH ne transmet au bureau qu'une fiche avec un courriel, et un courriel unique (règle 234) ;
+- la partie RH (identité, bureau, création de poste, observations) est fermée dès la transmission au bureau ; le courriel reste modifiable jusqu'au départ (règles 4, 442, 376, 108) ;
+- la RH ne crée plus d'entités (menu BUREAU fermé) (règles 436, 299 : lecture seule) ;
+- règle 443 supprimée : elle laissait le BSSIOM changer le bureau de n'importe quel agent (choix d'équipe BSSIOM SI / Astrolab, équipes disparues).
+
+## 10/12/2026 – Arrivées-Départs : liste de diffusion tenue par le BSSIOM, boutons en couleur
+**Décision** : tout le BSSIOM (administrateurs Grist ou non) tient la liste de diffusion depuis sa bannette : deux onglets, « Ajouts à la liste de diffusion » (arrivées **validées par la RH**) et « Retraits de la liste de diffusion » (départs validés, agent parti). Chaque carte : nom, courriel (bouton copier), bureau, date et une case « Ajouté à la liste » / « Retiré de la liste » ; ce qui est coché reste 7 jours pour corriger une erreur.
+- Colonnes Personnel.**Liste_ajoutee_le** et **Liste_retiree_le** (date où la case a été cochée ; vide = à faire).
+- Règles : le BSSIOM (`14 in user.Profil.Rattachements`) entre dans le document (règle 269, documentation 406), lit les agents validés ou partis (règle 20) et ne modifie que ces deux colonnes (règles 462, 463) ; règle 21 ouverte au BSSIOM sur une fiche envoyée ; VueAdmin et VuePilotage fermées aux autres non-propriétaires (règles 464, 465), pour qu'un agent du BSSIOM non administrateur ne voie que l'Accueil, la Documentation et la Bannette. Sauvegarde : arrivees-departs-widgets/sauvegardes/acl-avant-liste-diffusion-2026-12-10.json.
+- Cases du BSSIOM (ORION, MAARCH, comptes fermés, liste) : un même petit bouton encadré, vert pâle une fois coché.
+- Barre de la fiche : « Nouvelle fiche d'arrivée » en bleu, « Supprimer la fiche » en rouge, « Signer » et « Envoyer » en vert.
+
+## 10/12/2026 – Arrivées-Départs : plus de section en double quand deux personnes remplissent la même fiche
+**Constat** : deux propriétaires remplissant en même temps une fiche dont la section (arrivée ou départ) n'existait pas encore créaient chacun la leur ; chacun ne voyait que la sienne, puis la plus ancienne seule restait affichée. La règle anti-doublon venait après « les propriétaires peuvent tout faire ».
+**Décision** : règles 466 (Arrivee) et 467 (Depart) `newRec.Doublon → -C`, placées avant le droit des propriétaires ; le widget, si sa création est refusée pour cette raison, relit la fiche et écrit dans la section existante. Sauvegarde : arrivees-departs-widgets/sauvegardes/acl-avant-anti-doublon-2026-12-10.json.
+
+## 11/12/2026 – Arrivées-Départs : la RH ne voit que le bureau dans « Affectation prévue au ministère »
+**Décision** : tant que la fiche d'arrivée n'est pas signée et envoyée, la RH (BRC, SMA, CABMOM) ne voit, dans ce bloc, que la ligne BUREAU ; section, fonction, pièce et administrateur Grist relèvent du bureau métier et apparaissent pour tous une fois la fiche signée. Inchangé quand la RH remplit tout (étape « RH seul »).
+
+## 11/12/2026 – Arrivées-Départs : ticket SETNA complet, CASPER à part, courriel proposé, annonce d'arrivée, HESPERIS au BSSIOM
+- **Ticket SETNA** (Arrivee.Taches_RH) : ajoute les équipements à prévoir (mobilier, clefs, autres), le matériel (poste à installer, transfert de numéro, VOIX, NOEMI) et préfixe le réseau local.
+- **CASPER hors SETNA** : compte créé (ou retiré au départ) par la RH référente CASPER ou par courriel à casper@outre-mer.gouv.fr ; bloc à part avec courriel prérempli et « À faire / Fait » (clé casper de Taches_RH_faites), toujours exigé avant validation.
+- **Courriel** de l'agent proposé d'après le prénom et le nom (prenom.nom@outre-mer.gouv.fr, sans accents, espaces → tiret), tant qu'il n'a pas été changé à la main.
+- **Courriel d'annonce de l'arrivée** (modèle BRC) dans la validation RH : destinataires, copie, objet et texte préremplis ; n° du ticket SETNA à compléter. Pas de colonne ajoutée.
+- **HESPERIS** ouvert par le BSSIOM avec ORION et MAARCH : colonne Arrivee.Hesperis_ouvert, Ouvertures_restantes, ressource 63 et règle 114 ; retiré du ticket SETNA. Valeurs d'avant : arrivees-departs-widgets/sauvegardes/acl-avant-hesperis-2026-12-11.txt et taches-rh-formules-avant-2026-12-11.txt.
+
+## 11/12/2026 – Arrivées-Départs : un chef ou adjoint administrateur Grist voit le pilotage et l'administration
+**Constat** : le chef du BSSIOM (propriétaire du document) ne voyait ni le pilotage ni les utilisateurs : les règles « Chef / Adjoint → pages cachées » passaient avant « Administrateur Grist → lecture ».
+**Décision** : règles 394 (VuePilotage) et 372 (VueAdmin) déplacées avant les règles chef/adjoint (positions 0,01953 et 0,01481 ; avant : 0,02778 et 0,01533). Un chef non administrateur garde la vue réduite. Pour lui, la case « Administrateur Grist » se coche sur sa fiche Personnel d’Arrivées-Départs (recopiée par n8n dans les Utilisateurs de chaque Grist).
+
+## 11/12/2026 – Arrivées-Départs : ticket SETNA rangé par nature, CASPER en un clic
+- Ticket d'arrivée en trois groupes : « À prévoir pour le poste de travail » (mobilier, clefs, autres), « Matériel et téléphonie à fournir », « Accès à ouvrir » ; libellés reformulés (Taches_RH) ; plus de ligne « Fonction : Autre » ni d'« Autre Description » (le ticket SETNA porte déjà son demandeur). Titre : « installation du poste de travail et ouverture des accès ».
+- « Écrire à CASPER » ouvre le courriel prérempli ET passe la demande à « Fait » ; plus de bouton copier.
+- « Ticket SETNA fait » ouvre le courriel d'annonce de l'arrivée (n° de ticket à compléter).
+
+## 11/12/2026 – Arrivées-Départs : fermeture HESPERIS au départ par le BSSIOM
+Colonne Depart.Fermeture_hesperis (« Fermeture de la ligne mobile HESPERIS »), cochée d'office si HESPERIS avait été demandé ou ouvert à l'arrivée ; ligne sur la fiche de départ (DGOM/BSSIOM) et dans « Comptes à fermer » (case BSSIOM « ORION, Maarch et HESPERIS fermés »). Règles : ressource 65 et règle 172. Valeurs d'avant : sauvegardes/acl-avant-hesperis-2026-12-11.txt.

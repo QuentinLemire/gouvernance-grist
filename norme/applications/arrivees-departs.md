@@ -164,13 +164,13 @@ Circuit complet rejoué par les comptes eux-mêmes ; 36 contrôles, tous conform
 - Plus d'équipes SI et ASTROLAB : le bureau garde son vrai nom, **BSSIOM** (entités retirées d'AD et de Gouvernance).
 - La différence se fait par une case : **Personnel.Administrateur_Grist** (« Administrateur Grist »), une question Oui / Non posée sur la fiche d'arrivée **seulement si l'agent arrive au BSSIOM**. Elle servira à n8n (propriétaires des Grist créés) et donne l'ouverture des comptes.
 - Gouv_Utilisateurs.Administrateur_Grist (formule propre à AD) relit la case sur la fiche de l'agent présent (par courriel) ; les règles d'accès utilisent `user.Profil.Administrateur_Grist`.
-- Un administrateur Grist voit **sa direction**, pas tout le MOM : DGOM, SMA et CABMOM restent séparés. Il n'est pas limité à son bureau (Par bureau faux), comme la RH.
+- Un administrateur Grist voit **toute sa direction**, et en plus les fiches **envoyées** des autres directions (SMA, CABMOM) pour y ouvrir et fermer ORION et MAARCH (10/12/2026). Il n'est pas limité à son bureau, comme la RH.
 - Les 5 agents présents du BSSIOM ont la case cochée (état d'avant conservé).
 
 ## Tables Gouv_ identiques à Gouvernance (2026-11-27)
 - **Gouv_Entites** et **Gouv_Utilisateurs** d'AD ont exactement les colonnes de la norme (même ordre, mêmes formules, mêmes libellés). Seule différence : Utilisateurs.Territoire, qui vient du module Territoires (non installé dans AD, choix de Quentin).
 - Ce qui était propre à AD est sorti des tables de la norme :
-  - **Entites_AD** (table d'AD) : par entité, Courriel du secrétariat, Émetteur (en-tête des fiches), Étape bureau. Personnel.Emetteur, Personnel.Etape et Signe_par_RH la lisent.
+  - **Réglages par direction** : plus de table Entites_AD (supprimée le 10/12/2026). Tout se déduit de l'arbre de Gouv_Entites et des entités RH (BRC, SMA, CABMOM, n° 4, 2, 3, les mêmes que dans les règles d'accès) : l'en-tête des fiches (Personnel.Emetteur) est le chemin de l'entité RH de la direction (DGOM/BRC, SMA, CABMOM) ; la RH signe elle-même (Signe_par_RH) quand la direction est elle-même l'entité RH (SMA, CABMOM) ; Personnel.Etape vaut « RH seul » dans ce cas ou pour un agent du BRC.
   - **Droits** : plus de colonnes Bureaux / Par bureau ni de variante d'Entités vues. Les règles d'accès l'écrivent directement : une personne voit les fiches de ses entités (Entités vues, norme) ; la RH (rattachée au BRC, au SMA ou au CABMOM), les chefs et adjoints et les administrateurs Grist voient aussi celles de leur direction (l'Entité d'une fiche est la direction) ; un chef ou adjoint, hors RH et administrateur Grist, ne voit que ses bureaux.
   - **Administrateur Grist** : case de la norme, recopiée par n8n depuis la fiche (Personnel, via la synthèse par courriel).
 - Colonnes supprimées car inutiles : Gouv_Entites Id_DGOM, Organigramme, Libellé, Couleur ; Gouv_Utilisateurs Utilise (et sa règle). L'audit de toutes les colonnes d'AD (formules, règles, pages, code, n8n) n'a rien trouvé d'autre d'inutile.
