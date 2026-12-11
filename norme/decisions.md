@@ -560,3 +560,13 @@ Règle 313 (Gouv_Utilisateurs, `user.Profil.Administrateur_Grist`) passée de le
 
 ## 11/12/2026 – Arrivées-Départs : VOIX, CHORUS et DIALOGUE hors du ticket SETNA (pour l'instant)
 Le choix reste affiché sur la fiche, mais n'entre plus dans Arrivee.Taches_RH (ni leur retrait dans Depart.Taches_RH_depart). La bannette RH le signale sous le ticket.
+
+## 11/12/2026 – Arrivées-Départs : audit complet
+Structure saine (aucune formule en erreur, aucune référence cassée, aucune règle vers une colonne disparue ; widgets en ligne = dépôt). Circuit testé de bout en bout avec des comptes temporaires (RH, chef de bureau, BSSIOM admin et non admin), supprimés ensuite. Corrigé : Personnel.Etat_arrivee n'attendait que ORION et MAARCH ; une arrivée avec seulement HESPERIS passait « Installé » sans le BSSIOM et sortait de sa bannette. HESPERIS ajouté à la condition.
+Suites de l'audit (11/12/2026) :
+- Tickets SETNA verrouillés : la RH ne peut plus cocher ou décocher une fois l'arrivée validée (règle 428, via la colonne relais Arrivee.Validee_RH : une règle d'accès ne lit pas une fiche à travers une référence), ni au départ une fois la fiche verrouillée (règle 431, Depart.Verrou_signature). Testé : cocher et décocher avant validation OK, décocher après validation refusé.
+- 12 règles d'accès en double supprimées (identiques à une règle placée avant : aucun effet sur les droits). Testé : un chef de bureau lit toujours le référentiel sans pouvoir le modifier.
+
+## 11/12/2026 – Arrivées-Départs : VOIX, CHORUS, DIALOGUE et CASPER retirés de la fiche
+- VOIX, CHORUS et DIALOGUE : colonnes Arrivee.Voix, Chorus, Dialogue et Depart.Rendu_voix supprimées, ainsi que leurs mentions dans les règles d'accès, les tickets SETNA et le widget (seule valeur perdue : un VOIX à Oui).
+- CASPER : le compte est créé automatiquement pour tous (sauf les stagiaires de moins de 2 mois) : plus de question sur la fiche, plus de demande ni de bouton « Écrire à CASPER », plus de tâche bloquant la validation. Colonne Arrivee.Casper supprimée. La carte CASPER reste dans le matériel à rendre au départ.
